@@ -21,13 +21,19 @@ type HarborOptions = (typeof harborOptions)[number];
 
 const harborDisabledOptions: HarborOptions[] = ['Moor'];
 
+const harborOptionLabels: Record<HarborOptions, string> = {
+  Sail: '出港',
+  Supply: '補給',
+  Moor: '停泊',
+};
+
 export default function Harbor() {
   const { selectOption, back, state } = useBuilding<HarborOptions>();
 
   const { option } = state;
 
   let vendorMessage: VendorMessageBoxType = {
-    body: 'Ahoy there, matey, will ye be shoving off?',
+    body: '喂，夥計，準備要出港了嗎？',
   };
 
   let characterMessage: CharacterMessageBoxType = null;
@@ -35,7 +41,7 @@ export default function Harbor() {
   const menu = (
     <BuildingMenu
       options={harborOptions.map((s) => ({
-        label: s,
+        label: harborOptionLabels[s],
         value: s,
         disabled: harborDisabledOptions.includes(s) || !getPlayerFleet().length,
       }))}
@@ -57,8 +63,8 @@ export default function Harbor() {
         characterMessage = {
           body:
             days >= 10
-              ? `We can sail for ${days} days. Shall we cast off?`
-              : 'We won’t be able to sail for long. Shall we cast off anyway?',
+              ? `目前的補給還能航行 ${days} 天。要立刻出港嗎？`
+              : '補給撐不了幾天了。這樣也要出港嗎？',
           characterId: '32',
           confirm: {
             yes: () => {
@@ -69,14 +75,14 @@ export default function Harbor() {
         };
       } else {
         characterMessage = {
-          body: 'We’ll starve if we leave with no provisions!',
+          body: '沒帶補給就出海，大家會餓死的！',
           characterId: '32',
           acknowledge: back,
         };
       }
     } else {
       characterMessage = {
-        body: 'Some ships have no crew assigned. We won’t get anywhere.',
+        body: '還有船隻沒有分配船員，這樣是沒辦法出航的。',
         characterId: '32',
         acknowledge: back,
       };
