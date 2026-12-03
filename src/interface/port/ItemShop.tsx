@@ -20,6 +20,11 @@ import {
 const itemShopOptions = ['Buy', 'Sell'] as const;
 type ItemShopOptions = (typeof itemShopOptions)[number];
 
+const itemShopOptionLabels: Record<ItemShopOptions, string> = {
+  Buy: '購買',
+  Sell: '出售',
+};
+
 // TODO haggling, items that cannot be sold, equipment limit
 export default function ItemShop() {
   const { selectOption, next, back, reset, state } =
@@ -34,13 +39,13 @@ export default function ItemShop() {
   const { option, step } = state;
 
   let vendorMessage: VendorMessageBoxType = {
-    body: 'May I help you?',
+    body: '歡迎光臨，請問需要什麼？',
   };
 
   const menu: ReactNode = (
     <BuildingMenu
       options={itemShopOptions.map((s) => ({
-        label: s,
+        label: itemShopOptionLabels[s],
         value: s,
       }))}
       onSelect={(s) => selectOption(s)}
@@ -57,13 +62,13 @@ export default function ItemShop() {
     if (getGold()) {
       vendorMessage = {
         body: !hasBought.current
-          ? 'I’m sure you’ll find something you like.'
-          : 'Are you interested in anything else?',
+          ? '相信一定能找到您中意的東西。'
+          : '還有其他感興趣的東西嗎？',
       };
 
       menu2 = (
         <BuildingMenu
-          title="Item"
+          title="道具"
           options={getItemShopStock().map((item) => ({
             label: item.name,
             value: item.id,
@@ -79,7 +84,7 @@ export default function ItemShop() {
       );
     } else {
       vendorMessage = {
-        body: 'It seems you have no gold.',
+        body: '看來您身上沒有金幣呢。',
         acknowledge: back,
       };
     }
@@ -89,7 +94,7 @@ export default function ItemShop() {
         const item = itemData[selectedItemId];
 
         vendorMessage = {
-          body: `The ${item.name} will cost you ${item.price} gold pieces.`,
+          body: `這件「${item.name}」要價 ${item.price} 枚金幣，確定要買嗎？`,
           confirm: {
             yes: () => {
               if (!buyItem(selectedItemId)) {
@@ -117,7 +122,7 @@ export default function ItemShop() {
 
       if (step === 2) {
         vendorMessage = {
-          body: `I’m afraid you don’t have enough gold.`,
+          body: `很抱歉，您的金幣似乎不夠。`,
           acknowledge: () => back(2),
         };
       }
@@ -129,19 +134,19 @@ export default function ItemShop() {
 
     if (!items.length) {
       vendorMessage = {
-        body: 'You don’t have any items.',
+        body: '您身上沒有任何道具。',
         acknowledge: back,
       };
     } else {
       vendorMessage = {
         body: !hasSold.current
-          ? 'What would you like to sell?'
-          : 'What else can you sell me?',
+          ? '請問您要出售哪一件道具？'
+          : '還有其他要賣給我的嗎？',
       };
 
       menu2 = (
         <BuildingMenu
-          title="Item"
+          title="道具"
           options={items.map((item, i) => ({
             label: item.name,
             value: i,
@@ -162,11 +167,9 @@ export default function ItemShop() {
         const item = getPlayerItem(selectedItemI);
 
         vendorMessage = {
-          body: `I’d like to take that ${
-            item.name
-          } off your hands. I’ll take it for ${
+          body: `這件「${item.name}」我出 ${
             item.price * ITEM_SHOP_SELL_MULTIPLIER
-          } gold pieces.`,
+          } 枚金幣收購，您看如何？`,
           confirm: {
             yes: () => {
               sellItem(selectedItemI);
