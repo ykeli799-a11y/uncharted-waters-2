@@ -10,6 +10,11 @@ import InputNumber from '../common/InputNumber';
 const churchOptions = ['Pray', 'Donate'] as const;
 type ChurchOptions = (typeof churchOptions)[number];
 
+const churchOptionLabels: Record<ChurchOptions, string> = {
+  Pray: '祈禱',
+  Donate: '奉獻',
+};
+
 export default function Church() {
   const { selectOption, next, back, reset, state } =
     useBuilding<ChurchOptions>(true);
@@ -21,13 +26,13 @@ export default function Church() {
   const { option, step } = state;
 
   let vendorMessage: VendorMessageBoxType = {
-    body: 'Welcome to our church.',
+    body: '歡迎來到本教堂。',
   };
 
   let menu: ReactNode = (
     <BuildingMenu
       options={churchOptions.map((s) => ({
-        label: s,
+        label: churchOptionLabels[s],
         value: s,
       }))}
       onSelect={(s) => selectOption(s)}
@@ -40,7 +45,7 @@ export default function Church() {
 
   if (option === 'Pray') {
     vendorMessage = {
-      body: 'Let’s pray that God will protect you.',
+      body: '讓我們祈禱上帝保佑您。',
       acknowledge: () => {
         pray();
         reset();
@@ -55,12 +60,12 @@ export default function Church() {
       if (!gold) {
         // TODO this should be a characterMessage
         vendorMessage = {
-          body: `You have no gold.`,
+          body: `您身上沒有金幣。`,
           acknowledge: reset,
         };
       } else {
         vendorMessage = {
-          body: `Your money will be used to feed the poor. How much can you give?`,
+          body: `您的善款將用於救濟窮人。請問您要奉獻多少？`,
         };
 
         children = (
@@ -82,8 +87,8 @@ export default function Church() {
     if (step === 1) {
       vendorMessage = {
         body: wasLargeDonation.current
-          ? 'Thank you for your generous donation. Our heavenly father will surely watch over you.'
-          : 'Come visit us again.',
+          ? '感謝您的慷慨解囊，天父一定會保佑您的。'
+          : '歡迎隨時再來。',
         acknowledge: reset,
       };
     }
@@ -91,14 +96,14 @@ export default function Church() {
 
   if (step === -1) {
     vendorMessage = {
-      body: 'May God bless you in your travels!',
+      body: '願上帝保佑您的旅途平安！',
       acknowledge: back,
     };
   }
 
   if (atMosque) {
     vendorMessage = {
-      body: 'I respect your interest, but Christians are not allowed in the house of Allah.',
+      body: '我尊重您的好奇心，但異教徒禁止進入真主的殿堂。',
       acknowledge: () => back(2),
     };
 
