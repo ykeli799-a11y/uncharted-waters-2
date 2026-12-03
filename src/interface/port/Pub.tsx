@@ -20,13 +20,22 @@ const pubOptions = [
 ] as const;
 type PubOptions = (typeof pubOptions)[number];
 
+const pubOptionLabels: Record<PubOptions, string> = {
+  'Recruit Crew': '招募水手',
+  'Dismiss Crew': '解僱水手',
+  Treat: '請客喝酒',
+  Meet: '會面',
+  Waitress: '吧女',
+  Gamble: '賭博',
+};
+
 export default function Pub() {
   const { selectOption, next, back, reset, state } = useBuilding<PubOptions>();
 
   const { option, step } = state;
 
   let vendorMessage: VendorMessageBoxType = {
-    body: 'Hey sailor, you’ll like our wine!',
+    body: '嘿，水手，你一定會喜歡我們這裡的美酒！',
   };
 
   // Carlotta greets instead of the regular vendor
@@ -39,7 +48,7 @@ export default function Pub() {
   const menu: ReactNode = (
     <BuildingMenu
       options={pubOptions.map((s) => ({
-        label: s,
+        label: pubOptionLabels[s],
         value: s,
         disabled: s !== 'Recruit Crew' || !getPlayerFleet().length,
       }))}
@@ -60,19 +69,19 @@ export default function Pub() {
     if (step === 0) {
       if (!crewNeeded) {
         characterMessage = {
-          body: 'We have enough men in our crew.',
+          body: '我們船上的水手人數已經足夠了。',
           characterId: getFirstMateId(),
           acknowledge: back,
         };
       } else if (gold < CREW_COST) {
         characterMessage = {
-          body: 'We don’t have enough gold.',
+          body: '我們的金幣不夠招募水手。',
           characterId: getFirstMateId(),
           acknowledge: back,
         };
       } else {
         characterMessage = {
-          body: 'Shall we recruit some men for our crew?',
+          body: '要為我們的船隊招募一些水手嗎？',
           characterId: getFirstMateId(),
           confirm: {
             yes: next,
@@ -84,7 +93,7 @@ export default function Pub() {
 
     if (step === 1) {
       characterMessage = {
-        body: 'Hey! Do any of you tough sailors want to join our crew?',
+        body: '喂！在場有沒有哪位硬漢水手想加入我們的船隊？',
         characterId: '1',
         acknowledge: next,
       };
@@ -100,9 +109,9 @@ export default function Pub() {
       }
 
       characterMessage = {
-        body: `We rounded up ${count} men, at the cost of ${
+        body: `我們招募到了 ${count} 名水手，總共花費了 ${
           count * CREW_COST
-        } gold pieces.`,
+        } 枚金幣。`,
         characterId: getFirstMateId(),
         acknowledge: () => {
           recruitCrew(count);
