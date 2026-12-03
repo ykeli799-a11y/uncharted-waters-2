@@ -25,19 +25,20 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: 'pnpm'
+          node-version: 24
 
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile
 
       - name: Build game
-        run: npx vite build --base=/uncharted-waters-2/
+        env:
+          PUBLIC_PATH: /uncharted-waters-2/
+        run: pnpm build
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: './dist'
+          path: './build'
 
       - name: Deploy to GitHub Pages
         id: deployment
