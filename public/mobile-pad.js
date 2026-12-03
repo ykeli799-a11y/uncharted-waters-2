@@ -1,36 +1,61 @@
 (function () {
-  // 1. 徹底隱藏遊戲下方的介紹文字，讓遊戲主畫面獨佔整個網頁
   const style = document.createElement('style');
   style.textContent = `
-    html, body { margin: 0 !important; padding: 0 !important; background: #000 !important; overflow: hidden !important; width: 100vw !important; height: 100vh !important; }
+    html, body {
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #000 !important;
+      overflow: hidden !important;
+      width: 100% !important;
+      height: 100% !important;
+      min-width: 0 !important;
+    }
     body > div:not(:first-child) { display: none !important; }
-    body > div:first-child { padding: 0 !important; width: 100vw !important; height: 100vh !important; display: flex !important; align-items: center !important; justify-content: center !important; background: #000 !important; }
-    #game { transform-origin: center center; }
-    #mobile-gamepad { position: fixed; bottom: 16px; left: 16px; right: 16px; z-index: 99999; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; user-select: none; -webkit-user-select: none; }
-    .dpad-grid { display: grid; grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(3, 52px); gap: 5px; pointer-events: auto; touch-action: none; }
-    .pad-btn { background: rgba(30, 41, 59, 0.75); border: 2px solid rgba(255, 255, 255, 0.55); color: white; font-size: 20px; border-radius: 12px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5); }
+    body > div:first-child {
+      padding: 0 !important;
+      margin: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      min-width: 0 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      background: #000 !important;
+      overflow: hidden !important;
+    }
+    #game {
+      width: 1640px !important;
+      height: 800px !important;
+      flex-shrink: 0 !important;
+      transform-origin: center center !important;
+    }
+    #mobile-gamepad {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 99999;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: 14px;
+      box-sizing: border-box;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .dpad-grid { display: grid; grid-template-columns: repeat(3, 50px); grid-template-rows: repeat(3, 50px); gap: 5px; pointer-events: auto; touch-action: none; }
+    .pad-btn { background: rgba(30, 41, 59, 0.78); border: 2px solid rgba(255, 255, 255, 0.55); color: white; font-size: 20px; border-radius: 12px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5); }
     .pad-btn:active, .pad-btn.active { background: rgba(59, 130, 246, 0.95); transform: scale(0.94); }
-    .action-group { display: flex; gap: 12px; align-items: center; pointer-events: auto; touch-action: none; }
-    .action-btn { width: 68px; height: 68px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.7); color: white; font-size: 14px; font-weight: bold; line-height: 1.2; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5); }
+    .action-group { display: flex; gap: 10px; align-items: center; pointer-events: auto; touch-action: none; }
+    .action-btn { width: 64px; height: 64px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.7); color: white; font-size: 13px; font-weight: bold; line-height: 1.2; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5); }
     .btn-confirm { background: rgba(16, 185, 129, 0.85); }
     .btn-confirm:active { background: rgba(5, 150, 105, 0.98); transform: scale(0.92); }
-    .btn-cancel { width: 58px; height: 58px; background: rgba(239, 68, 68, 0.85); }
+    .btn-cancel { width: 54px; height: 54px; background: rgba(239, 68, 68, 0.85); }
     .btn-cancel:active { background: rgba(220, 38, 38, 0.98); transform: scale(0.92); }
-    .btn-fullscreen { pointer-events: auto; background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(255,255,255,0.4); color: #cbd5e1; padding: 6px 12px; border-radius: 20px; font-size: 12px; }
+    .btn-fullscreen { pointer-events: auto; background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(255,255,255,0.45); color: #e2e8f0; padding: 6px 12px; border-radius: 20px; font-size: 12px; }
   `;
   document.head.appendChild(style);
 
-  // 2. 自動縮放遊戲畫面貼合手機螢幕
-  const fitGameScreen = () => {
-    const gameEl = document.getElementById('game');
-    if (!gameEl) return;
-    const scale = Math.min(window.innerWidth / 1640, window.innerHeight / 800);
-    gameEl.style.transform = `scale(${scale})`;
-  };
-  fitGameScreen();
-  window.addEventListener('resize', fitGameScreen);
-
-  // 3. 建立手把與全螢幕切換按鈕
   const pad = document.createElement('div');
   pad.id = 'mobile-gamepad';
   pad.innerHTML = `
@@ -53,7 +78,23 @@
   `;
   document.body.appendChild(pad);
 
-  // 全螢幕切換功能（自動隱藏網址列並鎖定橫向）
+  const syncLayout = () => {
+    const w = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+    const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    
+    pad.style.width = w + 'px';
+    pad.style.height = h + 'px';
+
+    const gameEl = document.getElementById('game');
+    if (gameEl) {
+      const scale = Math.min(w / 1640, h / 800);
+      gameEl.style.transform = `scale(${scale})`;
+    }
+  };
+  syncLayout();
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', syncLayout);
+  window.addEventListener('resize', syncLayout);
+
   document.getElementById('btn-fs').addEventListener('click', () => {
     if (!document.fullscreenElement) {
       document.documentElement.requestFullscreen().then(() => {
@@ -66,7 +107,6 @@
     }
   });
 
-  // 4. 綁定鍵盤模擬訊號
   const sendKey = (type, key) => {
     document.dispatchEvent(new KeyboardEvent(type, { key: key, bubbles: true }));
     window.dispatchEvent(new KeyboardEvent(type, { key: key, bubbles: true }));
