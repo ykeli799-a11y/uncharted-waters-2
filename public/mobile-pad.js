@@ -1,10 +1,9 @@
 (function () {
   const style = document.createElement('style');
   style.textContent = `
-    html, body { margin: 0 !important; padding: 0 !important; background: #000 !important; overflow: hidden !important; width: 100% !important; height: 100dvh !important; min-width: 0 !important; }
+    html, body { margin: 0 !important; padding: 0 !important; background: #000 !important; overflow: hidden !important; }
     body > div:not(:first-child) { display: none !important; }
-    body > div:first-child { padding: 0 !important; margin: 0 !important; width: 100vw !important; height: 100dvh !important; min-width: 0 !important; display: flex !important; align-items: center !important; justify-content: center !important; background: #000 !important; overflow: hidden !important; }
-    #game { width: 1640px !important; height: 800px !important; flex-shrink: 0 !important; transform-origin: center center !important; }
+    body > div:first-child { padding: 0 !important; background: #000 !important; }
     #mobile-gamepad { position: fixed; bottom: 12px; left: 12px; right: 12px; z-index: 99999; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; user-select: none; -webkit-user-select: none; }
     .dpad-grid { display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 48px); gap: 4px; pointer-events: auto; touch-action: none; }
     .pad-btn { background: rgba(30, 41, 59, 0.78); border: 2px solid rgba(255, 255, 255, 0.55); color: white; font-size: 18px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
@@ -45,13 +44,6 @@
     </div>
   `;
   document.body.appendChild(pad);
-
-  const fitGame = () => {
-    const g = document.getElementById('game');
-    if (g) g.style.transform = `scale(${Math.min(window.innerWidth / 1640, window.innerHeight / 800)})`;
-  };
-  fitGame();
-  window.addEventListener('resize', fitGame);
 
   const sendKey = (t, k) => {
     document.dispatchEvent(new KeyboardEvent(t, { key: k, bubbles: true }));
