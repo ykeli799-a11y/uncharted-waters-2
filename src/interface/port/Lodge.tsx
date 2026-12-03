@@ -10,6 +10,12 @@ type LodgeOptions = (typeof lodgeOptions)[number];
 
 const lodgeDisabledOptions: LodgeOptions[] = ['Gossip', 'Port Info'];
 
+const lodgeOptionLabels: Record<LodgeOptions, string> = {
+  'Check In': '投宿',
+  'Gossip': '打聽消息',
+  'Port Info': '港口情報',
+};
+
 export default function Lodge() {
   const { selectOption, back, state } = useBuilding<LodgeOptions>();
 
@@ -22,13 +28,13 @@ export default function Lodge() {
   }, [option]);
 
   const vendorMessage: VendorMessageBoxType = {
-    body: 'Welcome. You must be tired. Please make yourself at home.',
+    body: '歡迎光臨，旅途一定累了吧，請好好休息。',
   };
 
   const menu = (
     <BuildingMenu
       options={lodgeOptions.map((s) => ({
-        label: s,
+        label: lodgeOptionLabels[s],
         value: s,
         disabled: lodgeDisabledOptions.includes(s),
       }))}
