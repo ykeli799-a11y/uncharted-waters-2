@@ -31,8 +31,8 @@
     #mobile-gamepad {
       position: fixed !important;
       bottom: 14px !important;
-      left: 14px !important;
-      right: 14px !important;
+      left: 165px !important;
+      right: 16px !important;
       z-index: 2147483647 !important;
       display: flex !important;
       justify-content: space-between !important;
@@ -41,25 +41,27 @@
       user-select: none !important;
       -webkit-user-select: none !important;
     }
-    .dpad-grid { display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 48px); gap: 5px; pointer-events: auto; touch-action: none; }
-    .pad-btn { background: rgba(30, 41, 59, 0.8); border: 2px solid rgba(255, 255, 255, 0.6); color: white; font-size: 19px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
-    .pad-btn:active, .pad-btn.active { background: rgba(59, 130, 246, 0.95); transform: scale(0.94); }
+    .dpad-grid { display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); gap: 4px; pointer-events: auto; touch-action: none; }
+    .pad-btn { background: rgba(30, 41, 59, 0.38); border: 1.5px solid rgba(255, 255, 255, 0.45); color: rgba(255, 255, 255, 0.9); font-size: 17px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+    .pad-btn:active, .pad-btn.active { background: rgba(59, 130, 246, 0.85); transform: scale(0.94); }
     .action-group { display: flex; gap: 10px; align-items: center; pointer-events: auto; touch-action: none; }
-    .action-btn { width: 62px; height: 62px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.75); color: white; font-size: 13px; font-weight: bold; line-height: 1.2; }
-    .btn-confirm { background: rgba(16, 185, 129, 0.88); }
-    .btn-cancel { width: 52px; height: 52px; background: rgba(239, 68, 68, 0.88); }
+    .action-btn { width: 58px; height: 58px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.55); color: white; font-size: 12px; font-weight: bold; line-height: 1.2; }
+    .btn-confirm { background: rgba(16, 185, 129, 0.48); }
+    .btn-confirm:active { background: rgba(5, 150, 105, 0.9); transform: scale(0.92); }
+    .btn-cancel { width: 48px; height: 48px; background: rgba(239, 68, 68, 0.48); }
+    .btn-cancel:active { background: rgba(220, 38, 38, 0.9); transform: scale(0.92); }
     #btn-fs {
       position: fixed !important;
-      top: 10px !important;
+      top: 8px !important;
       left: 50% !important;
       transform: translateX(-50%) !important;
       z-index: 2147483647 !important;
-      background: rgba(15, 23, 42, 0.88);
-      border: 1px solid rgba(255,255,255,0.6);
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(255,255,255,0.45);
       color: #fff;
-      padding: 6px 14px;
+      padding: 4px 12px;
       border-radius: 20px;
-      font-size: 12px;
+      font-size: 11px;
       pointer-events: auto !important;
     }
   `;
