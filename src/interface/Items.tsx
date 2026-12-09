@@ -5,6 +5,7 @@ import { itemData } from '../data/itemData';
 import MessageBox from './common/MessageBox';
 import ItemInfo from './common/ItemInfo';
 import Menu from './common/Menu';
+import { t } from '../i18n/zhHant';
 
 export default function Items() {
   const items = getPlayerItems();
@@ -15,7 +16,7 @@ export default function Items() {
     return (
       <MessageBox>
         <div className="text-2xl px-4 py-2 text-black w-64">
-          You have no items.
+          目前沒有任何道具。
         </div>
       </MessageBox>
     );
@@ -29,7 +30,7 @@ export default function Items() {
         <div className="w-[280px]">
           <Menu
             options={items.map(({ name }, i) => ({
-              label: name,
+              label: t(name),
               value: i,
             }))}
             onSelect={() => {}}
