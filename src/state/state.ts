@@ -113,7 +113,6 @@ const savedState = loadSavedState();
 
 const state = {
   portId: '1',
-  buildingId: null,
   timePassed: START_TIME_PASSED,
   fleets,
   dayAtSea: 0,
