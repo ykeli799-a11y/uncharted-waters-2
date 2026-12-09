@@ -7,6 +7,8 @@ const translations: Record<string, string> = {
   'Navigation Level': '航海等級', 'Battle Level': '戰鬥等級', 'Experience': '經驗值',
   'Skills': '技能', 'Leadership': '統率力', 'Seamanship': '航海術', 'Knowledge': '知識',
   'Intuition': '直覺', 'Courage': '勇氣', 'Swordplay': '劍術', 'Charm': '魅力', 'Luck': '運氣',
+  'leadership': '統率力', 'seamanship': '航海術', 'knowledge': '知識', 'intuition': '直覺',
+  'courage': '勇氣', 'swordplay': '劍術', 'charm': '魅力', 'luck': '運氣',
   'Celestial Navigation': '天文導航', 'Accounting': '會計', 'Negotiation': '交涉',
   'Gunnery': '砲術', 'Cartography': '測繪',
   'Ship': '船隻', 'Crew': '船員', 'Load': '載貨量', 'Water': '水', 'Food': '食物',
