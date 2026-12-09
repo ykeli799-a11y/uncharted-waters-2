@@ -58,7 +58,7 @@ const updateProvisions = () => {
   playerFleet.ships.forEach((ship) => {
     ship.cargo.forEach((item) => {
       if (Object.prototype.hasOwnProperty.call(provisions, item.type)) {
-        const provisionType = item.type as Provisions;
+        const provisionType = item.type as keyof typeof provisions;
         provisions[provisionType] += item.quantity;
       }
     });
