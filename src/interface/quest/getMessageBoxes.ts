@@ -29,8 +29,8 @@ export type MessageBoxes = [
 const getMessageBoxes = (messages: Message[], step: number) => {
   const message = messages[step];
   message.body = message.body
-    .replace('$firstName', 'João')
-    .replace('$lastName', 'Franco');
+    .replace('$firstName', '若昂')
+    .replace('$lastName', '法蘭哥');
 
   return messagePositions.map((position) => {
     if (position === 0) {

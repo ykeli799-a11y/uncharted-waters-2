@@ -9,6 +9,7 @@ import { provisions } from '../../../game/world/fleets';
 import HarborSupplyInput, { ShipProvision } from './HarborSupplyInput';
 import { classNames } from '../../interfaceUtils';
 import useCancel from '../hooks/useCancel';
+import { t } from '../../../i18n/zhHant';
 
 interface Props {
   back: () => void;
@@ -25,12 +26,12 @@ export default function HarborSupply({ back }: Props) {
         <MessageBox>
           <div className="px-4 py-2">
             <div className="flex items-center">
-              <div className="w-64 text-green-600">Ship</div>
-              <div className="w-24 text-[#d34100]">Load</div>
-              <div className="w-24 text-blue-600 text-right">Water</div>
-              <div className="w-24 text-blue-600 text-right">Food</div>
-              <div className="w-24 text-blue-600 text-right">Lumber</div>
-              <div className="w-24 text-blue-600 text-right">Shot</div>
+              <div className="w-64 text-green-600">{t('Ship')}</div>
+              <div className="w-24 text-[#d34100]">{t('Load')}</div>
+              <div className="w-24 text-blue-600 text-right">{t('Water')}</div>
+              <div className="w-24 text-blue-600 text-right">{t('Food')}</div>
+              <div className="w-24 text-blue-600 text-right">{t('Lumber')}</div>
+              <div className="w-24 text-blue-600 text-right">{t('Shot')}</div>
             </div>
             {getPlayerFleet().map((ship, i) => {
               const loadPercent = getLoadPercent(i);
@@ -42,7 +43,7 @@ export default function HarborSupply({ back }: Props) {
                   className="flex items-center mt-2"
                   key={`${ship.id}-${ship.name}`}
                 >
-                  <div className="w-64 text-2xl">{ship.name}</div>
+                  <div className="w-64 text-2xl">{t(ship.name)}</div>
                   <div className="w-24">
                     <ProgressBar percent={loadPercent} />
                   </div>

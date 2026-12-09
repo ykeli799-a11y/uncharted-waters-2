@@ -14,6 +14,7 @@ import Fleet from './Fleet';
 import Popover from './common/Popover';
 import Items from './Items';
 import Mates from './Mates';
+import { t } from '../i18n/zhHant';
 
 interface Props {
   portId: string | null;
@@ -48,23 +49,23 @@ export default function Left({
           {getDate(timePassed)}
         </div>
         <div className="mb-20">
-          {inPort ? getHoursMinutes(timePassed) : `Day ${dayAtSea}`}
+          {inPort ? getHoursMinutes(timePassed) : `第 ${dayAtSea} 天`}
         </div>
-        <div className="text-sm">Ingots</div>
+        <div className="text-sm">{t('Ingots')}</div>
         <div className="mb-4 text-right text-xl">{getIngots(gold)}</div>
-        <div className="text-sm">Coins</div>
+        <div className="text-sm">{t('Coins')}</div>
         <div className="mb-4 text-right text-xl">{getCoins(gold)}</div>
         {Boolean(children) && <div>{children}</div>}
       </div>
       {inPort && (
         <div className="select-none">
-          <Popover label="Mates">
+          <Popover label={t('Mates')}>
             <Mates />
           </Popover>
-          <Popover label="Fleet">
+          <Popover label={t('Fleet')}>
             <Fleet />
           </Popover>
-          <Popover label="Items">
+          <Popover label={t('Items')}>
             <Items />
           </Popover>
         </div>

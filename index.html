@@ -1,23 +1,23 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hant">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Browser-based remake of Uncharted Waters: New Horizons (大航海時代II)"
+      content="大航海時代 II 網頁版重製遊戲，支援繁體中文與手機觸控操作。"
     />
     <link rel="icon" href="/src/homepage/favicon.ico" />
-    <title>Uncharted Waters: New Horizons (大航海時代II)</title>
+    <title>大航海時代 II｜繁體中文版</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap"
       rel="stylesheet"
     />
     <script type="module" src="/src/app.ts"></script>
   </head>
-  <body class="bg-black overflow-hidden">
+  <body class="bg-black overflow-hidden font-sans">
 
     <div class="py-16 flex items-center justify-center bg-black">
       <div
@@ -45,7 +45,7 @@
               d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
             ></path>
           </svg>
-          <div class="mt-8 text-white">Game is loading...</div>
+          <div class="mt-8 text-white">遊戲載入中……</div>
         </div>
       </div>
     </div>
@@ -55,42 +55,38 @@
       >
         <div class="grid grid-cols-12 gap-16">
           <div class="col-span-4">
-            <h2 class="text-2xl font-bold mb-4 text-green-600">Controls</h2>
+            <h2 class="text-2xl font-bold mb-4 text-green-600">操作方式</h2>
             <ul class="list-disc ml-4 leading-loose">
-              <li>WASD keys <span class="text-gray-500">movement</span></li>
+              <li>WASD 按鍵 <span class="text-gray-500">移動</span></li>
               <li>
-                E, Enter or right-click
-                <span class="text-gray-500">confirm, select</span>
+                E／Enter／滑鼠右鍵
+                <span class="text-gray-500">確認／選擇</span>
               </li>
               <li>
-                Escape or left-click
-                <span class="text-gray-500">cancel, exit</span>
+                Esc／滑鼠左鍵
+                <span class="text-gray-500">取消／離開</span>
               </li>
             </ul>
           </div>
           <div class="col-span-6 pr-16">
-            <h1 class="text-2xl font-bold mb-4 text-green-600">About</h1>
+            <h1 class="text-2xl font-bold mb-4 text-green-600">關於本遊戲</h1>
             <p class="">
-              This is a remake of
+              本作是以 1994 年推出的開放世界角色扮演與模擬遊戲
               <a
                 class="text-sky-400 hover:text-sky-300 font-medium border-b hover:border-b-2 border-b-sky-400 hover:border-b-sky-300"
                 href="https://en.wikipedia.org/wiki/Uncharted_Waters#Uncharted_Waters:_New_Horizons"
-                >Uncharted Waters: New Horizons</a
-              >, an open-world role-playing game released in 1994. Set during
-              the Age of Exploration, you sail around the world, trading goods
-              and fighting pirates.
+                >大航海時代 II</a
+              >。故事背景設定於大航海時代，玩家將航行世界各地，進行貿易並與海盜交戰。
             </p>
             <p class="mt-8">
-              It’s a side project of mine that I started in 2017 when I was
-              working for the game publisher Paradox Interactive. Being a web
-              developer, I decided to make a game that could run in the browser.
+              這是作者於 2017 年開始的個人專案。當時作者任職於遊戲發行商 Paradox Interactive，並以網頁技術打造可在瀏覽器中執行的遊戲。
             </p>
             <p class="mt-8">
-              Every now and then, I post updates to my
+              作者不定期會在
               <a
                 class="text-sky-400 hover:text-sky-300 font-medium border-b hover:border-b-2 border-b-sky-400 hover:border-b-sky-300"
                 href="https://johan.li"
-                >personal website</a
+                >個人網站</a
               >.
             </p>
           </div>
@@ -109,7 +105,7 @@
                   d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
                 ></path>
               </svg>
-              <p class="mt-4">Check this project out on GitHub.</p>
+              <p class="mt-4">歡迎前往 GitHub 查看這個專案。</p>
             </a>
           </div>
         </div>
@@ -122,23 +118,21 @@
             src="/src/homepage/images/sailing.png"
             width="896"
             height="200"
-            alt="Uncharted Waters: New Horizons sailing"
+            alt="大航海時代 II 航行畫面"
           />
           <p class="text-2xl font-bold mt-8 leading-normal text-gray-500">
             1552.
             <br />
-            The Age of Exploration.
+            大航海時代。
             <br />
-            Six brave voyagers are each about to begin a life of adventure...
+            六位勇敢的航海家，即將展開各自的冒險人生……
           </p>
         </div>
         <div class="flex items-center justify-end">
           <div class="max-w-lg mr-16">
-            <div class="text-4xl font-bold text-blue-500">João Franco</div>
+            <div class="text-4xl font-bold text-blue-500">若昂・法蘭哥</div>
             <div class="text-xl mt-8 leading-normal text-blue-200">
-              As the son of Duke Leon Franco, João sails for the glory of
-              Portugal. In his travels around the globe he hopes to discover the
-              secret of the lost land of Atlantis.
+              身為里昂・法蘭哥公爵之子，若昂為了葡萄牙的榮耀揚帆出航。他希望在環遊世界的旅途中，揭開失落大陸亞特蘭提斯的秘密。
             </div>
           </div>
           <div
@@ -158,21 +152,17 @@
             "
           ></div>
           <div class="max-w-lg ml-16">
-            <div class="text-4xl font-bold text-violet-500">Otto Baynes</div>
+            <div class="text-4xl font-bold text-violet-500">奧托・貝恩斯</div>
             <div class="text-xl mt-8 leading-normal text-violet-200">
-              A Royal Knight of the British Empire, Otto is on a secret mission
-              for King Henry VIII. Sailing as a privateer, his goal is to defeat
-              the Spanish Fleet.
+              奧托是英格蘭王國的騎士，奉亨利八世之命執行秘密任務。他以私掠船船長的身分出航，目標是擊敗西班牙艦隊。
             </div>
           </div>
         </div>
         <div class="flex items-center justify-end">
           <div class="max-w-lg mr-8">
-            <div class="text-4xl font-bold text-red-500">Catalina Erantzo</div>
+            <div class="text-4xl font-bold text-red-500">卡特琳娜・艾蘭佐</div>
             <div class="text-xl mt-8 leading-normal text-red-200">
-              This red-haired pirate hails from Spain. She seeks revenge on
-              Portugal for the mysterious loss of two men — her brother and her
-              beloved.
+              這位紅髮女海盜來自西班牙。她要向葡萄牙復仇，追查兄長與戀人神祕失蹤的真相。
             </div>
           </div>
           <div
@@ -192,21 +182,17 @@
             "
           ></div>
           <div class="max-w-lg ml-16">
-            <div class="text-4xl font-bold text-slate-500">Ernst von Bohr</div>
+            <div class="text-4xl font-bold text-slate-500">恩斯特・馮・波爾</div>
             <div class="text-xl mt-8 leading-normal text-slate-200">
-              Ernst is a famous geographer from Holland. At the request of his
-              cartographer friend Mercator, he sets sail to plot out a detailed
-              map of the world.
+              恩斯特是荷蘭著名的地理學家。在製圖師好友墨卡托的請託下，他啟程航海，準備繪製一幅詳盡的世界地圖。
             </div>
           </div>
         </div>
         <div class="flex items-center justify-end">
           <div class="max-w-lg mr-8">
-            <div class="text-4xl font-bold text-orange-500">Pietro Conti</div>
+            <div class="text-4xl font-bold text-orange-500">彼得羅・孔蒂</div>
             <div class="text-xl mt-8 leading-normal text-orange-200">
-              The Conti family went bankrupt long ago, leaving Pietro a large
-              debt. But that won’t stop him from exploring the world in search
-              of treasure and exotic items.
+              孔蒂家族早已破產，留給彼得羅一筆龐大債務。但這並不能阻止他探索世界，尋找寶藏與珍奇物品。
             </div>
           </div>
           <div
@@ -226,11 +212,9 @@
             "
           ></div>
           <div class="max-w-lg ml-16">
-            <div class="text-4xl font-bold text-amber-500">Ali Vezas</div>
+            <div class="text-4xl font-bold text-amber-500">阿里・維扎斯</div>
             <div class="text-xl mt-8 leading-normal text-amber-200">
-              Ali has struggled to make ends meet in Istanbul since he was a
-              child. Now, with a merchant ship, he will try to make his fortune,
-              trading in foreign lands.
+              阿里自幼便在伊斯坦堡為生計奔波。如今他擁有一艘商船，準備前往異國貿易，闖出一番事業。
             </div>
           </div>
         </div>
@@ -246,14 +230,14 @@
             <div
               class="text-2xl font-bold leading-normal text-gray-500 mt-8 max-w-xl"
             >
-              while others are determined to stand in their way.
+              然而，也有人決心阻止他們。
             </div>
           </div>
           <div>
             <div
               class="text-2xl font-bold leading-normal text-gray-500 mb-8 max-w-xl"
             >
-              Some provide help and support,
+              有人伸出援手，提供協助；
             </div>
             <div
               class="w-[272px] h-[272px] ml-auto animate-blink-friends"
@@ -266,7 +250,7 @@
         </div>
         <div class="flex items-center justify-center text-gray-500">
           <div class="text-4xl font-bold leading-normal max-w-lg mr-16">
-            It’s up to you to guide them on the path to glory.
+            他們的命運將由你引領，踏上榮耀之路。
           </div>
           <button type="button" id="scrollToTop">
             <svg

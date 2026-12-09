@@ -21,7 +21,7 @@ export default function ShipyardShipInputName({ onSubmit, onCancel }: Props) {
     <div className="absolute top-[500px] left-[96px]">
       <MessageBox>
         <div className="w-[450px] text-2xl p-4">
-          <div className="mb-4">Ship name?</div>
+          <div className="mb-4">船名？</div>
           <form
             className="flex items-end mt-4"
             onSubmit={(e: FormEvent) => {

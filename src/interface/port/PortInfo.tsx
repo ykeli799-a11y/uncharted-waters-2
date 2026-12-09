@@ -2,6 +2,7 @@ import {
   getRegionOrIfSupplyPort,
   getPortData,
 } from '../../game/port/portUtils';
+import { t } from '../../i18n/zhHant';
 
 interface Props {
   portId: string;
@@ -22,8 +23,8 @@ export default function PortInfo({ portId }: Props) {
 
   return (
     <div className="p-5">
-      <div className="text-2xl font-bold whitespace-nowrap">{name}</div>
-      <div className="mb-20">{getRegionOrIfSupplyPort(portId)}</div>
+      <div className="text-2xl font-bold whitespace-nowrap" >{t(name)}</div>
+      <div className="mb-20">{t(getRegionOrIfSupplyPort(portId))}</div>
       <div className="text-sm">商業度</div>
       <div className="mb-4 text-right text-xl">{economy}</div>
       <div className="text-sm">商業投資</div>

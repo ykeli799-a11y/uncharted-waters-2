@@ -147,11 +147,11 @@ describe('Lower message if not active', () => {
 test('Substitutes $firstName', () => {
   expect(
     getMessageBoxes([{ body: 'Hello, $firstName!', position: 0 }], 0)[0],
-  ).toMatchObject({ body: 'Hello, João!' });
+  ).toMatchObject({ body: 'Hello, 若昂!' });
 });
 
 test('Substitutes $lastName', () => {
   expect(
     getMessageBoxes([{ body: 'Hello, $lastName!', position: 0 }], 0)[0],
-  ).toMatchObject({ body: 'Hello, Franco!' });
+  ).toMatchObject({ body: 'Hello, 法蘭哥!' });
 });

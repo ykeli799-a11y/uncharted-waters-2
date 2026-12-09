@@ -4,6 +4,7 @@ import Assets from '../../assets';
 import type { ProvisionsType } from '../../state/state';
 import { classNames } from '../interfaceUtils';
 import updateInterface from '../../state/updateInterface';
+import { t } from '../../i18n/zhHant';
 
 const provisionClass = 'flex items-center py-2';
 const quantityClass = 'flex-1 text-right text-xl';
@@ -28,7 +29,7 @@ export default function Provisions({ hidden }: Props) {
 
   return (
     <div className={classNames('mt-20', hidden ? 'hidden' : '')}>
-      <div className="text-sm mb-4">Provisions</div>
+      <div className="text-sm mb-4">{t('Provisions')}</div>
       <div className={provisionClass}>
         <img
           src={Assets.images('worldWater').toDataURL()}

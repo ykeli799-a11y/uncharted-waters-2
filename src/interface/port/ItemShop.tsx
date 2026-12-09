@@ -10,6 +10,7 @@ import {
   getGold,
 } from '../../state/selectors';
 import { itemData, ItemId } from '../../data/itemData';
+import { t } from '../../i18n/zhHant';
 import ItemShopItemBox from '../ItemShopItemBox';
 import {
   buyItem,
@@ -70,7 +71,7 @@ export default function ItemShop() {
         <BuildingMenu
           title="道具"
           options={getItemShopStock().map((item) => ({
-            label: item.name,
+            label: t(item.name),
             value: item.id,
           }))}
           onSelect={(itemId) => {
@@ -94,7 +95,7 @@ export default function ItemShop() {
         const item = itemData[selectedItemId];
 
         vendorMessage = {
-          body: `這件「${item.name}」要價 ${item.price} 枚金幣，確定要買嗎？`,
+          body: `這件「${t(item.name)}」要價 ${item.price} 枚金幣，確定要買嗎？`,
           confirm: {
             yes: () => {
               if (!buyItem(selectedItemId)) {
@@ -148,7 +149,7 @@ export default function ItemShop() {
         <BuildingMenu
           title="道具"
           options={items.map((item, i) => ({
-            label: item.name,
+            label: t(item.name),
             value: i,
           }))}
           onSelect={(i) => {
@@ -167,7 +168,7 @@ export default function ItemShop() {
         const item = getPlayerItem(selectedItemI);
 
         vendorMessage = {
-          body: `這件「${item.name}」我出 ${
+          body: `這件「${t(item.name)}」我出 ${
             item.price * ITEM_SHOP_SELL_MULTIPLIER
           } 枚金幣收購，您看如何？`,
           confirm: {

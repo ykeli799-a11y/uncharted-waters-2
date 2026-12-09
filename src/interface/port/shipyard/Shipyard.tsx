@@ -18,6 +18,7 @@ import useBuilding from '../hooks/useBuilding';
 import { VendorMessageBoxType } from '../../quest/getMessageBoxes';
 import ShipyardShipInputName from './ShipyardShipInputName';
 import { canAfford, getUsedShips } from '../../../state/selectors';
+import { t } from '../../../i18n/zhHant';
 
 const shipyardOptions = [
   'New Ship',
@@ -46,13 +47,13 @@ export default function Shipyard() {
   const { option, step } = state;
 
   let vendorMessage: VendorMessageBoxType = {
-    body: 'What brings you to this shipyard?',
+    body: '歡迎光臨造船廠，請問有什麼需要？',
   };
 
   const menu = (
     <BuildingMenu
       options={shipyardOptions.map((s) => ({
-        label: s,
+        label: t(s),
         value: s,
         disabled: shipyardDisabledOptions.includes(s),
       }))}
@@ -71,9 +72,9 @@ export default function Shipyard() {
 
     menu2 = (
       <BuildingMenu
-        title="Ship Model"
+        title="船型"
         options={Object.entries(usedShips).map(([id, shipId]) => ({
-          label: shipData[shipId].name,
+          label: t(shipData[shipId].name),
           value: id,
         }))}
         onSelect={(shipId) => {
@@ -91,16 +92,14 @@ export default function Shipyard() {
 
       if (step === 1) {
         vendorMessage = {
-          body: shipData[usedShips[usedShipId]].description,
+          body: t(shipData[usedShips[usedShipId]].description),
           acknowledge: next,
         };
       }
 
       if (step === 2) {
         vendorMessage = {
-          body: `I’d sell this ship for ${
-            shipData[usedShips[usedShipId]].basePrice
-          } gold pieces. What do ye say?`,
+          body: `這艘船售價 ${shipData[usedShips[usedShipId]].basePrice} 枚金幣，您意下如何？`,
           confirm: {
             yes: next,
             no: () => {
@@ -114,7 +113,7 @@ export default function Shipyard() {
       if (step === 3) {
         if (!canAfford(shipData[usedShips[usedShipId]].basePrice)) {
           vendorMessage = {
-            body: 'I’m afraid you don’t have enough gold.',
+            body: '很抱歉，您的金幣不足。',
             acknowledge: () => {
               setUsedShipId(undefined);
               back(3);
@@ -123,7 +122,7 @@ export default function Shipyard() {
         } else if (!getAvailableSailorId()) {
           // the original game offers you to swap ship
           vendorMessage = {
-            body: 'You don’t have a sailor available to captain this ship.',
+            body: '目前沒有可擔任這艘船船長的水手。',
             acknowledge: () => {
               setUsedShipId(undefined);
               back(3);
@@ -131,7 +130,7 @@ export default function Shipyard() {
           };
         } else {
           vendorMessage = {
-            body: 'All right, it’s yers. Time to name yer ship.',
+            body: '好吧，這艘船就是你的了。替它取個名字吧。',
           };
 
           children = (
@@ -154,7 +153,7 @@ export default function Shipyard() {
 
   if (option === 'Repair') {
     vendorMessage = {
-      body: 'Your fleet’s already in tiptop shape, matey!',
+      body: '夥計，你的船隊目前狀況良好，不需要修理！',
       acknowledge: back,
     };
   }
@@ -163,16 +162,16 @@ export default function Shipyard() {
     if (getPlayerFleet().length === 1) {
       if (step === 0) {
         vendorMessage = {
-          body: 'We only have the flag ship.',
+          body: '目前只剩下旗艦，不能出售。',
           acknowledge: back,
         };
       }
     } else {
       menu2 = (
         <BuildingMenu
-          title="Your Ships"
+          title="我的船隻"
           options={getPlayerFleet().map((ship, i) => ({
-            label: ship.name,
+            label: t(ship.name),
             value: i,
           }))}
           onSelect={(value) => {
@@ -187,7 +186,7 @@ export default function Shipyard() {
 
       if (step === 0) {
         vendorMessage = {
-          body: 'Which one is for sale?',
+          body: '你想出售哪一艘船？',
         };
       }
 
@@ -200,9 +199,7 @@ export default function Shipyard() {
         const ship = getPlayerFleetShip(selectedShipNumberToSell);
 
         vendorMessage = {
-          body: `For this ship, I’ll give you ${
-            shipData[ship.id].basePrice * SELL_SHIP_MODIFIER
-          } gold pieces. OK?`,
+          body: `這艘船我願意出價 ${shipData[ship.id].basePrice * SELL_SHIP_MODIFIER} 枚金幣收購，可以嗎？`,
           confirm: {
             yes: () => {
               sellShipNumber(selectedShipNumberToSell);
