@@ -1,79 +1,70 @@
-# Uncharted Waters: New Horizons
+# 大航海時代 II（Uncharted Waters: New Horizons）
 
-![tests](https://github.com/JohanLi/uncharted-waters-2/actions/workflows/tests.yml/badge.svg?branch=main)
+這是《大航海時代 II》的網頁重製專案，使用網頁技術製作，目標是在瀏覽器中執行。
 
-[Uncharted Waters: New Horizons](https://en.wikipedia.org/wiki/Uncharted_Waters#Uncharted_Waters:_New_Horizons)
-(大航海時代II) is an open world RPG and simulation game from 1994, set during
-the Age of Exploration. Being the favorite game of my childhood, I’m remaking
-it using web technologies.
+> 本專案是個人研究與重製作品，並非完整還原原版遊戲。遊戲功能仍在持續開發中。
 
-This is not meant to be even close to a full remake. I’m a web developer
-transitioning to doing consulting work — this side project lets prospective
-employers see my code.
+## 遊戲內容
 
-<p align="center">
-  <img src=".github/readme/uncharted-waters-2.png" alt="Uncharted Waters: New Horizons">
-  Screenshots of the original game
-</p>
+- 可在世界地圖上航行。
+- 可進入 130 個港口並在港口城鎮中移動。
+- 船速計算會考慮原作中的多項航行因素。
+- 包含港口建築、船隊、船員、道具、任務與部分港口服務。
+- 支援瀏覽器遊玩；此分支另加入手機觸控操作介面。
 
-## Features
+## 線上遊玩
 
-- Walking around in any of the 130 ports and entering their buildings.
-- Sailing around the world map, where your speed takes into account all the
-  factors of the original game.
+[開啟繁體中文版遊戲](https://ykeli799-a11y.github.io/uncharted-waters-2/)
 
-This game can be played at [https://johan.li/uncharted-waters-2/](https://johan.li/uncharted-waters-2/).
+## 操作方式
 
-#### Next up on the roadmap
+- WASD：移動。
+- E／Enter／滑鼠右鍵：確認、選擇、互動。
+- Esc／滑鼠左鍵：取消、離開。
+- 手機：使用畫面上的方向鍵、確認與取消按鈕。
 
-- Markets
-  - Trade goods, taking into account price indices.
-- Shipyards
-  - Buy and remodel used ships.
-- Pubs
-  - Recruit crew.
+## 技術架構
 
-## Architecture
+專案分成兩個主要部分：
 
-The game is made up of two parts:
-- The **game** itself, a canvas element
-- An **interface**/GUI, handled by React
+- **遊戲本體**：使用 HTML Canvas 繪製畫面。
+- **介面**：使用 React 建立遊戲選單與資訊面板。
 
-The **game loop** reads **State** and **Input**, and updates the canvas element.
+遊戲主迴圈讀取狀態與輸入，並更新 Canvas。遊戲操作會透過 actions 更新狀態，再同步更新介面。
 
-During gameplay, **actions** are called to update **State**. Actions themselves
-can call **updateInterface**, which wraps React’s `useState` hooks.
+主要技術：
 
-**Assets** makes sure the images and game data is loaded before the game starts.
+- TypeScript
+- React
+- Vite
+- HTML5 Canvas
+- Vitest／Playwright 測試
 
-<p align="center">
-  <img src=".github/readme/architecture.png" alt="Architecture" width="560">
-</p>
+## 專案結構
 
-The two parts maintain their own local state, e.g., keeping track of the
-active menu item or where the NPCs are in a port. Input can also be handled
-locally, particularly when it comes to the interface.
+- `src/game/`：港口與世界地圖的遊戲邏輯。
+- `src/interface/`：遊戲介面、建築、任務與訊息框。
+- `src/data/`：港口、船隻、道具、人物等遊戲資料。
+- `src/state/`：遊戲狀態與操作。
+- `src/i18n/zhHant.ts`：繁體中文翻譯字典。
+- `public/mobile-pad.js`：手機觸控操作介面。
 
-#### Game loop
+## 開發指令
 
-Uses `requestAnimationFrame()`.
+```bash
+pnpm install
+pnpm start
+pnpm typecheck
+pnpm test
+pnpm build
+```
 
-State changes, such as reading Input and translating it to movement, don’t
-occur every frame — a check is performed to see if enough time has passed.
-Each frame does, however, interpolate movement for smoother graphics.
+## 原始專案
 
-#### Why isn’t a state management library used?
+本分支以 Johan Li 的開源專案為基礎修改：
 
-In contrast to most web apps, the game code is imperative. It doesn’t need
-to react to changes because it’s looped non-stop. While using a single
-Redux store for both the game and the interface seems to be a clean approach,
-it’s too slow if we want to maintain 60 fps.
+https://github.com/JohanLi/uncharted-waters-2
 
-The interface alone is too simple to warrant using Redux.
+## 授權
 
-#### Future considerations
-
-- Players need the ability to save and resume: State, and some local state,
-  needs to be serialized and stored in localStorage, on a server, or both.
-- Using a service worker so the game can be played offline.
-- Pathfinding for NPC fleets.
+本專案沿用原始專案的 MIT License。
