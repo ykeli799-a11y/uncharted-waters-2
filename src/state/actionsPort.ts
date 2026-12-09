@@ -11,6 +11,7 @@ import { itemData, ItemId } from '../data/itemData';
 import { TradeGoodId, tradeGoods, getTradePrice } from '../data/tradeGoods';
 import { getPortData } from '../game/port/portUtils';
 import type { TradeVoyage, TradeReport } from './state';
+import { getFromToAccountingForWrapAround } from '../game/world/sharedUtils';
 
 export const updateGeneral = () => {
   updateInterface.general({
@@ -387,7 +388,10 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string)
   const from = getPortData(basePortId);
   const to = getPortData(destinationPortId);
   if (from.isSupplyPort || to.isSupplyPort) return false;
-  const distance = Math.hypot(to.position.x - from.position.x, to.position.y - from.position.y);
+  const distance = Math.hypot(
+    getFromToAccountingForWrapAround(from.position.x, to.position.x),
+    to.position.y - from.position.y,
+  );
   const travelDays = Math.max(1, Math.ceil(distance / 65));
   const purchaseCost = goods.reduce((total, item) => {
     const id = item.type as TradeGoodId;
