@@ -149,7 +149,7 @@ export default function ItemShop() {
         <BuildingMenu
           title="道具"
           options={items.map((item, i) => ({
-            label: item.name,
+            label: t(item.name),
             value: i,
           }))}
           onSelect={(i) => {
