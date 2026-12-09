@@ -29,6 +29,7 @@ type Mate = {
 
 export interface TradeVoyage {
   shipNumber: number;
+  originPortId: string;
   destinationPortId: string;
   status: 'outbound' | 'returning';
   elapsedDays: number;
