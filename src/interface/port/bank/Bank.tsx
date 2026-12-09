@@ -12,6 +12,7 @@ import {
   getRepayAmount,
 } from '../../../state/selectors';
 import InputNumber from '../../common/InputNumber';
+import { t } from '../../../i18n/zhHant';
 
 const bankOptions = ['Deposit', 'Withdraw', 'Borrow', 'Repay'] as const;
 type BankOptions = (typeof bankOptions)[number];
@@ -27,13 +28,13 @@ export default function Bank() {
   const { option, step } = state;
 
   let vendorMessage: VendorMessageBoxType = {
-    body: 'Welcome to our regional branch of the Marco Polo Bank.',
+    body: '歡迎光臨馬可波羅銀行地方分行。',
   };
 
   const menu = (
     <BuildingMenu
       options={bankOptions.map((s) => ({
-        label: s,
+        label: t(s),
         value: s,
       }))}
       onSelect={(s) => selectOption(s)}
@@ -51,17 +52,17 @@ export default function Bank() {
     if (step === 0) {
       if (!gold) {
         vendorMessage = {
-          body: 'You don’t have any gold to deposit.',
+          body: '您身上沒有可存入的金幣。',
           acknowledge: reset,
         };
       } else if (!savings) {
         vendorMessage = {
-          body: 'You don’t have any gold in your account.',
+          body: '您的帳戶中沒有金幣。',
           acknowledge: next,
         };
       } else {
         vendorMessage = {
-          body: `Now you have ${savings} gold pieces in your savings account.`,
+          body: `您的存款帳戶目前共有 ${savings} 枚金幣。`,
           acknowledge: next,
         };
       }
@@ -69,7 +70,7 @@ export default function Bank() {
 
     if (step === 1) {
       vendorMessage = {
-        body: `How much would you like to deposit? (0-${gold})`,
+        body: `您要存入多少金幣？（0－${gold}）`,
       };
 
       children = (
@@ -87,7 +88,7 @@ export default function Bank() {
 
     if (step === 2) {
       vendorMessage = {
-        body: `We’ll deposit ${depositAmount.current} gold pieces into your account. The monthly interest rate is 3%`,
+        body: `將存入 ${depositAmount.current} 枚金幣。每月利率為 3%。`,
         acknowledge: next,
       };
     }
@@ -119,7 +120,7 @@ export default function Bank() {
 
     if (step === 1) {
       vendorMessage = {
-        body: `How much would you like to withdraw? (0-${savings})`,
+        body: `您要提領多少金幣？（0－${savings}）`,
       };
 
       children = (
@@ -137,7 +138,7 @@ export default function Bank() {
 
     if (step === 2) {
       vendorMessage = {
-        body: `Here is ${withdrawAmount.current} gold from your account.`,
+        body: `已從您的帳戶提領 ${withdrawAmount.current} 枚金幣。`,
         acknowledge: next,
       };
     }
@@ -156,12 +157,12 @@ export default function Bank() {
     if (step === 0) {
       if (creditLine > 0) {
         vendorMessage = {
-          body: `Your credit line is ${creditLine} gold pieces.`,
+          body: `您目前可貸款額度為 ${creditLine} 枚金幣。`,
           acknowledge: next,
         };
       } else {
         vendorMessage = {
-          body: 'With your poor credit history, there’s no way we can give you a loan.',
+          body: '由於您的信用紀錄不佳，我們無法提供貸款。',
           acknowledge: reset,
         };
       }
@@ -169,7 +170,7 @@ export default function Bank() {
 
     if (step === 1) {
       vendorMessage = {
-        body: `How much gold do you need to borrow? (0-${creditLine})`,
+        body: `您要借多少金幣？（0－${creditLine}）`,
       };
 
       children = (
@@ -187,14 +188,14 @@ export default function Bank() {
 
     if (step === 2) {
       vendorMessage = {
-        body: `Then we’ll lend you ${borrowAmount.current} gold pieces.`,
+        body: `那麼我們將借給您 ${borrowAmount.current} 枚金幣。`,
         acknowledge: next,
       };
     }
 
     if (step === 3) {
       vendorMessage = {
-        body: 'The monthly interest rate is 10%. Please invest our loan wisely.',
+        body: '每月利率為 10%，請妥善運用這筆貸款。',
         acknowledge: reset,
       };
     }
@@ -206,12 +207,12 @@ export default function Bank() {
     if (step === 0) {
       if (!debt) {
         vendorMessage = {
-          body: 'You don’t owe us any money.',
+          body: '您目前沒有任何欠款。',
           acknowledge: reset,
         };
       } else {
         vendorMessage = {
-          body: `Now your debt is ${debt} gold.`,
+          body: `您目前的欠款為 ${debt} 枚金幣。`,
           acknowledge: next,
         };
       }
@@ -223,12 +224,12 @@ export default function Bank() {
       if (!repayAmount) {
         // this condition is not handled in the original game, and you get (0-0)
         vendorMessage = {
-          body: 'You don’t have any gold to pay back your loan with.',
+          body: '您身上沒有金幣可以償還貸款。',
           acknowledge: reset,
         };
       } else {
         vendorMessage = {
-          body: `How much of your loan will you be paying back? (0-${repayAmount})`,
+          body: `您要償還多少貸款？（0－${repayAmount}）`,
         };
 
         children = (
@@ -246,7 +247,7 @@ export default function Bank() {
 
     if (step === 2) {
       vendorMessage = {
-        body: 'Thank you for your payment.',
+        body: '感謝您的還款。',
         acknowledge: next,
       };
     }
@@ -254,7 +255,7 @@ export default function Bank() {
     if (step === 3) {
       if (!debt) {
         vendorMessage = {
-          body: 'Well, that takes care of your debt! Thank you for using Marco Polo Bank.',
+          body: '您的貸款已全部還清！感謝您使用馬可波羅銀行。',
           acknowledge: reset,
         };
       } else {
@@ -275,7 +276,7 @@ export default function Bank() {
 
   if (step === -1) {
     vendorMessage = {
-      body: 'Thank you for choosing Marco Polo Bank.',
+      body: '感謝您選擇馬可波羅銀行。',
       acknowledge: back,
     };
   }
