@@ -51,9 +51,9 @@ export default function Left({
         <div className="mb-20">
           {inPort ? getHoursMinutes(timePassed) : `第 ${dayAtSea} 天`}
         </div>
-        <div className="text-sm">${t('Ingots')}</div>
+        <div className="text-sm">{t('Ingots')}</div>
         <div className="mb-4 text-right text-xl">{getIngots(gold)}</div>
-        <div className="text-sm">${t('Coins')}</div>
+        <div className="text-sm">{t('Coins')}</div>
         <div className="mb-4 text-right text-xl">{getCoins(gold)}</div>
         {Boolean(children) && <div>{children}</div>}
       </div>
