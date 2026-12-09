@@ -128,7 +128,8 @@ const translations: Record<string, string> = {
   'Garnet Brooch': '石榴石胸針', 'Ruby Ring': '紅寶石戒指', 'Magic Muramasa': '妖刀村正',
   'Rune Blade': '符文之刃', 'Crusader Armor': '十字軍鎧甲', 'Crusader Sword': '十字軍之劍',
   'Siva’s Sword': '濕婆之劍', 'Errol’s Plate': '埃羅爾半身板甲',
-  'Swords': '劍類', 'Armor': '防具', 'Measuring Instrument': '測量儀器',
+  'Swords': '劍類', 'Straight Sword': '直劍', 'Fencing Sword': '擊劍', 'Curved Sword': '彎刀', 'Heavy Sword': '重劍', 'Armor': '防具', 'Measuring Instrument': '測量儀器',
+  'Voyager’s Aid': '航海用品', 'Emergency Item': '應急用品', 'Accessory': '飾品', 'Treasure': '寶物',
   'Voyager’s Aid': '航海用品', 'Emergency Item': '應急用品', 'Accessory': '飾品', 'Treasure': '寶物',
   'Attack': '攻擊力', 'Defense': '防禦力',
   // Item descriptions
