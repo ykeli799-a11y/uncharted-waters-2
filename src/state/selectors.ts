@@ -7,6 +7,7 @@ import { getPlayerFleet } from './selectorsFleet';
 import createMap from '../map';
 import { applyPositionDelta } from '../utils';
 import getSailor from '../data/sailorData';
+import { t } from '../i18n/zhHant';
 
 export const getTimeOfDay = () => state.timePassed % 1440;
 
@@ -135,28 +136,28 @@ export const getRoleDisplay = (role: Role) => {
   const flagshipName = fleet[0].name;
 
   if (role === null) {
-    return `Navigator of ${flagshipName}`;
+    return `旗艦航海士：${t(flagshipName)}`;
   }
 
   if (role === 'firstMate') {
-    return `First Mate of ${flagshipName}`;
+    return `旗艦大副：${t(flagshipName)}`;
   }
 
   if (role === 'bookKeeper') {
-    return `Bookkeeper of ${flagshipName}`;
+    return `船上會計：${t(flagshipName)}`;
   }
 
   if (role === 'chiefNavigator') {
-    return `Chief Navigator of ${flagshipName}`;
+    return `首席航海士：${t(flagshipName)}`;
   }
 
   if (role === 0) {
-    return `Commodore of ${flagshipName}`;
+    return `艦隊司令：${t(flagshipName)}`;
   }
 
   const shipName = fleet[role].name;
 
-  return `Captain of ${shipName}`;
+  return `船長：${t(shipName)}`;
 };
 
 // TODO needs to be implemented
