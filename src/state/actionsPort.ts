@@ -405,6 +405,9 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string)
     revenue: 0,
   };
   state.tradeVoyages.push(voyage);
+  state.tradeMapView = true;
+  state.portId = null;
+  state.buildingId = null;
   updateGeneral();
   return true;
 };
