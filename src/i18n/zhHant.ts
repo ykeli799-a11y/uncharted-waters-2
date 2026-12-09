@@ -53,7 +53,6 @@ const translations: Record<string, string> = {
   'Game is loading...': '遊戲載入中……',
   'Controls': '操作方式', 'movement': '移動', 'confirm, select': '確認／選擇',
   'cancel, exit': '取消／離開', 'About': '關於本遊戲',
-  'Wind': '風向', 'Current': '洋流',
   // Characters and sailors
   'João': '若昂', 'João Franco': '若昂・法蘭哥', 'Butler Marco': '管家馬可',
   'Duke Franco': '法蘭哥公爵', 'Duchess Christiana': '克莉絲蒂娜公爵夫人',
@@ -129,7 +128,6 @@ const translations: Record<string, string> = {
   'Rune Blade': '符文之刃', 'Crusader Armor': '十字軍鎧甲', 'Crusader Sword': '十字軍之劍',
   'Siva’s Sword': '濕婆之劍', 'Errol’s Plate': '埃羅爾半身板甲',
   'Swords': '劍類', 'Straight Sword': '直劍', 'Fencing Sword': '擊劍', 'Curved Sword': '彎刀', 'Heavy Sword': '重劍', 'Armor': '防具', 'Measuring Instrument': '測量儀器',
-  'Voyager’s Aid': '航海用品', 'Emergency Item': '應急用品', 'Accessory': '飾品', 'Treasure': '寶物',
   'Voyager’s Aid': '航海用品', 'Emergency Item': '應急用品', 'Accessory': '飾品', 'Treasure': '寶物',
   'Attack': '攻擊力', 'Defense': '防禦力',
   // Item descriptions
