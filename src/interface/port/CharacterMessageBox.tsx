@@ -4,6 +4,7 @@ import MessageBox from '../common/MessageBox';
 import { CharacterMessageBoxType } from '../quest/getMessageBoxes';
 import characterData from '../../data/characterData';
 import getSailor from '../../data/sailorData';
+import { t } from '../../i18n/zhHant';
 
 export type Position = 1 | 2;
 
@@ -40,7 +41,7 @@ export default function CharacterMessageBox({ messageBox, position }: Props) {
             alt=""
           />
           <div className="flex-1 text-2xl pl-4">
-            <div className={classNames('text-base mb-2', color)}>{name}</div>
+            <div className={classNames('text-base mb-2', color)}>{t(name)}</div>
             {body}
             {acknowledge && (
               <img
