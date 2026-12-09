@@ -9,6 +9,7 @@ import Bank from './bank/Bank';
 import Church from './Church';
 import ItemShop from './ItemShop';
 import Pub from './Pub';
+import { t } from '../../i18n/zhHant';
 
 interface Props {
   buildingId: string;
@@ -49,7 +50,7 @@ export default function Building({ buildingId }: Props) {
   const menu = (
     <BuildingMenu
       options={options.map((option) => ({
-        label: option,
+        label: t(option),
         value: option,
         disabled: option !== 'Sail',
       }))}
@@ -62,7 +63,7 @@ export default function Building({ buildingId }: Props) {
     <BuildingWrapper
       buildingId={buildingId}
       vendorMessageBox={{
-        body: 'This feature is not implemented yet. Press ESC to exit this building.',
+        body: '此功能尚未實裝。按下 ESC 離開此建築。',
       }}
       menu={menu}
     />
