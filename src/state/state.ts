@@ -67,6 +67,7 @@ export interface State {
   items: ItemId[];
   mates: Mate[];
   tradeBasePortId: string | null;
+  tradeMapView: boolean;
   tradeVoyages: TradeVoyage[];
   tradeReports: TradeReport[];
 }
@@ -88,6 +89,7 @@ const state = {
   debt: 0,
   items: [],
   tradeBasePortId: '1',
+  tradeMapView: false,
   tradeVoyages: [],
   tradeReports: [],
   mates: [
