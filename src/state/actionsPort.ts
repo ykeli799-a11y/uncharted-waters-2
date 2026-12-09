@@ -420,6 +420,7 @@ export const advanceTradeVoyages = () => {
     if (voyage.status === 'outbound') {
       const ship = state.fleets['1'].ships[voyage.shipNumber];
       const destination = getPortData(voyage.destinationPortId);
+      if (destination.isSupplyPort) return;
       ship.cargo = ship.cargo.filter((item) => {
         if (!(item.type in tradeGoods)) return true;
         const goodId = item.type as TradeGoodId;
