@@ -28,7 +28,8 @@
       flex-shrink: 0 !important;
       transform-origin: center center !important;
     }
-    #mobile-gamepad.mobile-controls-hidden { display: none !important; }
+    /* Keep cancel/confirm (exit/input) available inside buildings; hide only movement controls. */
+    #mobile-gamepad.mobile-controls-hidden .dpad-grid { display: none !important; }
     #mobile-gamepad {
       position: fixed !important;
       bottom: 14px !important;
