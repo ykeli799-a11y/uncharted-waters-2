@@ -90,6 +90,7 @@ export const buyUsedShip = (id: string, shipName: string) => {
 export const SELL_SHIP_MODIFIER = 0.5;
 
 export const sellShipNumber = (shipNumber: number) => {
+  if (state.tradeVoyages.length) return;
   const { id } = getPlayerFleetShip(shipNumber);
 
   const fleet = getPlayerFleet();
