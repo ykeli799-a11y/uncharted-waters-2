@@ -418,15 +418,21 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string)
 
 export const advanceTradeVoyages = () => {
   if (!state.tradeVoyages.length) return;
+
   const completed: TradeReport[] = [];
+  let interfaceNeedsUpdate = false;
+
   state.tradeVoyages.forEach((voyage) => {
+    // Keep per-frame simulation work local to game state. React/UI updates on
+    // every world tick can overwhelm mobile browsers and freeze the game.
     voyage.elapsedDays += 20 / 1440;
     if (voyage.elapsedDays < voyage.travelDays) return;
 
     if (voyage.status === 'outbound') {
       const ship = state.fleets['1'].ships[voyage.shipNumber];
       const destination = getPortData(voyage.destinationPortId);
-      if (destination.isSupplyPort) return;
+      if (!ship || destination.isSupplyPort) return;
+
       ship.cargo = ship.cargo.filter((item) => {
         if (!(item.type in tradeGoods)) return true;
         const goodId = item.type as TradeGoodId;
@@ -438,9 +444,12 @@ export const advanceTradeVoyages = () => {
       state.gold += voyage.revenue;
       voyage.status = 'returning';
       voyage.elapsedDays = 0;
+      interfaceNeedsUpdate = true;
     } else {
       const ship = state.fleets['1'].ships[voyage.shipNumber];
       const destination = getPortData(voyage.destinationPortId);
+      if (!ship) return;
+
       completed.push({
         shipName: ship.name,
         destinationName: destination.name,
@@ -452,9 +461,22 @@ export const advanceTradeVoyages = () => {
     }
   });
 
-  state.tradeReports.unshift(...completed);
-  state.tradeVoyages = state.tradeVoyages.filter(
+  if (completed.length) {
+    state.tradeReports.unshift(...completed);
+    interfaceNeedsUpdate = true;
+  }
+
+  const activeVoyages = state.tradeVoyages.filter(
     (voyage) => voyage.status !== 'returning' || voyage.elapsedDays < voyage.travelDays,
   );
-  updateGeneral();
+
+  if (activeVoyages.length !== state.tradeVoyages.length) {
+    interfaceNeedsUpdate = true;
+  }
+
+  state.tradeVoyages = activeVoyages;
+
+  // Refresh React only when a ship arrives or a report is completed, not on
+  // every animation tick. The canvas reads live voyage progress directly.
+  if (interfaceNeedsUpdate) updateGeneral();
 };
