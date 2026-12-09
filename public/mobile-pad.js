@@ -66,6 +66,19 @@
       font-size: 11px;
       pointer-events: auto !important;
     }
+    #btn-save {
+      position: fixed !important;
+      top: 8px !important;
+      right: 8px !important;
+      z-index: 2147483647 !important;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255,255,255,0.45);
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      pointer-events: auto !important;
+    }
   `;
   document.head.appendChild(style);
 
@@ -83,6 +96,23 @@
   fsBtn.id = 'btn-fs';
   fsBtn.textContent = '⛶ 點此全螢幕';
   document.documentElement.appendChild(fsBtn);
+
+  const saveBtn = document.createElement('button');
+  saveBtn.id = 'btn-save';
+  saveBtn.textContent = '存檔';
+  document.documentElement.appendChild(saveBtn);
+
+  saveBtn.addEventListener('click', () => {
+    saveBtn.textContent = '存檔中…';
+    window.dispatchEvent(new Event('game:save'));
+  });
+  window.addEventListener('game:save-result', (event) => {
+    const saved = Boolean(event.detail && event.detail.saved);
+    saveBtn.textContent = saved ? '已存檔' : '存檔失敗';
+    window.setTimeout(() => {
+      saveBtn.textContent = '存檔';
+    }, 1800);
+  });
 
   fsBtn.addEventListener('click', () => {
     if (!document.fullscreenElement) {
