@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import BuildingWrapper from './BuildingWrapper';
 import MessageBox from '../common/MessageBox';
 import state from '../../state/state';
 import {
-  advanceTradeVoyages,
   buyTradeGood,
   dispatchTradeShip,
 } from '../../state/actionsPort';
@@ -30,15 +29,6 @@ export default function TradeMarket() {
   const activeVoyage = state.tradeVoyages.find(
     (voyage) => voyage.shipNumber === shipNumber,
   );
-
-  useEffect(() => {
-    if (!state.tradeVoyages.length) return undefined;
-    const timer = window.setInterval(() => {
-      advanceTradeVoyages();
-      setRefresh((value) => value + 1);
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [state.tradeVoyages.length]);
 
   const refresh = () => setRefresh((value) => value + 1);
 
@@ -99,7 +89,7 @@ export default function TradeMarket() {
                   {activeVoyage && (
                     <span className="text-red-700">
                       {activeVoyage.status === 'outbound' ? '前往目的港' : '返回根據地'}：
-                      {activeVoyage.elapsedDays}/{activeVoyage.travelDays} 天
+                      {Math.floor(activeVoyage.elapsedDays)}/{activeVoyage.travelDays} 天
                     </span>
                   )}
                 </div>
