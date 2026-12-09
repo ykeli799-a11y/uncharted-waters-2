@@ -6,8 +6,11 @@ import { shipData } from '../data/shipData';
 import { Provisions, Ship } from '../game/world/fleets';
 import { minutesUntilNextMorning } from '../interface/interfaceUtils';
 import type { QuestId } from '../interface/quest/questData';
-import { getPlayerFleet, getPlayerFleetShip } from './selectorsFleet';
+import { getAvailableSpace, getPlayerFleet, getPlayerFleetShip } from './selectorsFleet';
 import { itemData, ItemId } from '../data/itemData';
+import { TradeGoodId, tradeGoods, getTradePrice } from '../data/tradeGoods';
+import { getPortData } from '../game/port/portUtils';
+import type { TradeVoyage, TradeReport } from './state';
 
 export const updateGeneral = () => {
   updateInterface.general({
@@ -87,6 +90,7 @@ export const buyUsedShip = (id: string, shipName: string) => {
 export const SELL_SHIP_MODIFIER = 0.5;
 
 export const sellShipNumber = (shipNumber: number) => {
+  if (state.tradeVoyages.length) return;
   const { id } = getPlayerFleetShip(shipNumber);
 
   const fleet = getPlayerFleet();
@@ -318,5 +322,133 @@ export const recruitCrew = (amount: number) => {
 
   state.gold -= amount * CREW_COST;
 
+  updateGeneral();
+};
+
+
+export const buyTradeGood = (
+  shipNumber: number,
+  goodId: TradeGoodId,
+  quantity: number,
+) => {
+  const ship = state.fleets['1'].ships[shipNumber];
+  if (!ship || !Number.isInteger(quantity) || quantity <= 0) return false;
+  if (state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber)) return false;
+
+  const availableSpace = getAvailableSpace(shipNumber);
+  const port = getPortData(state.portId || state.tradeBasePortId || '1');
+  if (port.isSupplyPort) return false;
+  const price = getTradePrice(goodId, port.marketId, port.economy, false);
+  const total = price * quantity;
+  if (quantity > availableSpace || total > state.gold) return false;
+
+  const existing = ship.cargo.find((item) => item.type === goodId);
+  if (existing) {
+    existing.quantity += quantity;
+  } else {
+    ship.cargo.push({ type: goodId, quantity });
+  }
+  state.gold -= total;
+  updateGeneral();
+  return true;
+};
+
+export const sellTradeGood = (
+  shipNumber: number,
+  goodId: TradeGoodId,
+  quantity: number,
+) => {
+  const ship = state.fleets['1'].ships[shipNumber];
+  if (!ship || !Number.isInteger(quantity) || quantity <= 0) return false;
+  if (state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber)) return false;
+  const cargo = ship.cargo.find((item) => item.type === goodId);
+  if (!cargo || cargo.quantity < quantity) return false;
+
+  const port = getPortData(state.portId || state.tradeBasePortId || '1');
+  if (port.isSupplyPort) return false;
+  const revenue = getTradePrice(goodId, port.marketId, port.economy, true) * quantity;
+  cargo.quantity -= quantity;
+  if (cargo.quantity === 0) {
+    ship.cargo = ship.cargo.filter((item) => item.type !== goodId);
+  }
+  state.gold += revenue;
+  updateGeneral();
+  return true;
+};
+
+export const dispatchTradeShip = (shipNumber: number, destinationPortId: string) => {
+  const ship = state.fleets['1'].ships[shipNumber];
+  const basePortId = state.tradeBasePortId || state.portId;
+  if (!ship || !basePortId || state.portId !== basePortId) return false;
+  if (state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber)) return false;
+  const goods = ship.cargo.filter((item) => item.type in tradeGoods);
+  if (!goods.length || destinationPortId === basePortId) return false;
+
+  const from = getPortData(basePortId);
+  const to = getPortData(destinationPortId);
+  if (from.isSupplyPort || to.isSupplyPort) return false;
+  const distance = Math.hypot(to.position.x - from.position.x, to.position.y - from.position.y);
+  const travelDays = Math.max(1, Math.ceil(distance / 65));
+  const purchaseCost = goods.reduce((total, item) => {
+    const id = item.type as TradeGoodId;
+    return total + getTradePrice(id, from.marketId, from.economy, false) * item.quantity;
+  }, 0);
+
+  const voyage: TradeVoyage = {
+    shipNumber,
+    destinationPortId,
+    status: 'outbound',
+    elapsedDays: 0,
+    travelDays,
+    purchaseCost,
+    revenue: 0,
+  };
+  state.tradeVoyages.push(voyage);
+  updateGeneral();
+  return true;
+};
+
+export const advanceTradeVoyages = () => {
+  if (!state.tradeVoyages.length) return;
+  state.timePassed += 1440;
+
+  const completed: TradeReport[] = [];
+  state.tradeVoyages.forEach((voyage) => {
+    voyage.elapsedDays += 1;
+    if (voyage.elapsedDays < voyage.travelDays) return;
+
+    if (voyage.status === 'outbound') {
+      const ship = state.fleets['1'].ships[voyage.shipNumber];
+      const destination = getPortData(voyage.destinationPortId);
+      if (destination.isSupplyPort) return;
+      ship.cargo = ship.cargo.filter((item) => {
+        if (!(item.type in tradeGoods)) return true;
+        const goodId = item.type as TradeGoodId;
+        voyage.revenue +=
+          getTradePrice(goodId, destination.marketId, destination.economy, true) *
+          item.quantity;
+        return false;
+      });
+      state.gold += voyage.revenue;
+      voyage.status = 'returning';
+      voyage.elapsedDays = 0;
+    } else {
+      const ship = state.fleets['1'].ships[voyage.shipNumber];
+      const destination = getPortData(voyage.destinationPortId);
+      completed.push({
+        shipName: ship.name,
+        destinationName: destination.name,
+        purchaseCost: voyage.purchaseCost,
+        revenue: voyage.revenue,
+        profit: voyage.revenue - voyage.purchaseCost,
+        completedAt: state.timePassed,
+      });
+    }
+  });
+
+  state.tradeReports.unshift(...completed);
+  state.tradeVoyages = state.tradeVoyages.filter(
+    (voyage) => voyage.status !== 'returning' || voyage.elapsedDays < voyage.travelDays,
+  );
   updateGeneral();
 };

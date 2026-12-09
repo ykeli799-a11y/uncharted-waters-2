@@ -10,6 +10,7 @@ import Church from './Church';
 import ItemShop from './ItemShop';
 import Pub from './Pub';
 import { t } from '../../i18n/zhHant';
+import TradeMarket from './TradeMarket';
 
 interface Props {
   buildingId: string;
@@ -18,6 +19,10 @@ interface Props {
 export default function Building({ buildingId }: Props) {
   const { options } = buildings[buildingId];
   const { back } = useBuilding();
+
+  if (buildingId === '1') {
+    return <TradeMarket />;
+  }
 
   if (buildingId === '2') {
     return <Pub />;

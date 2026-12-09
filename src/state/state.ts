@@ -27,6 +27,25 @@ type Mate = {
   role: Role;
 };
 
+export interface TradeVoyage {
+  shipNumber: number;
+  destinationPortId: string;
+  status: 'outbound' | 'returning';
+  elapsedDays: number;
+  travelDays: number;
+  purchaseCost: number;
+  revenue: number;
+}
+
+export interface TradeReport {
+  shipName: string;
+  destinationName: string;
+  purchaseCost: number;
+  revenue: number;
+  profit: number;
+  completedAt: number;
+}
+
 export interface State {
   portId: string | null;
   buildingId: string | null;
@@ -46,6 +65,9 @@ export interface State {
   debt: number;
   items: ItemId[];
   mates: Mate[];
+  tradeBasePortId: string | null;
+  tradeVoyages: TradeVoyage[];
+  tradeReports: TradeReport[];
 }
 
 const savedState = JSON.parse(
@@ -64,6 +86,9 @@ const state = {
   savings: 0,
   debt: 0,
   items: [],
+  tradeBasePortId: '1',
+  tradeVoyages: [],
+  tradeReports: [],
   mates: [
     {
       sailorId: '1',

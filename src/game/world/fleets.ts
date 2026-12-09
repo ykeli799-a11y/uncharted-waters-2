@@ -2,9 +2,10 @@ import type { Position } from '../../types';
 
 export const provisions = ['water', 'food', 'lumber', 'shot'] as const;
 export type Provisions = (typeof provisions)[number];
+export type CargoType = Provisions | import('../../data/tradeGoods').TradeGoodId;
 
 interface Cargo {
-  type: Provisions; // will be both Provisions and Goods
+  type: CargoType;
   quantity: number;
 }
 
