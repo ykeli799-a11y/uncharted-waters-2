@@ -9,17 +9,15 @@ export const getDate = (timePassed: number) => {
   const date = new Date(START_DATE);
   date.setMinutes(date.getMinutes() + timePassed);
 
-  return `${date.toLocaleString('en-us', {
-    month: 'short',
-  })} ${date.getDate()} ${date.getFullYear()}`;
+  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
 };
 
 export const getHoursMinutes = (timePassed: number) => {
   let hours = Math.floor((timePassed % 1440) / 60);
-  let period = 'AM';
+  let period = '上午';
 
   if (hours >= 12) {
-    period = 'PM';
+    period = '下午';
   }
 
   hours %= 12;
