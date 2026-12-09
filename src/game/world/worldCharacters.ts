@@ -7,6 +7,7 @@ import state from '../../state/state';
 import type { Ship } from './fleets';
 import { hasOars } from './worldUtils';
 import { dock } from '../../state/actionsWorld';
+import { portAdjacentAt } from '../port/portUtils';
 
 const FRAMES_PER_SHIP = 8;
 const SHIP_VARIANTS = 2;
@@ -32,6 +33,10 @@ const createWorldCharacters = (map: Map) => {
 
   const npcs: WorldNpc[] = [];
 
+  // A ship leaves port while still inside the port's docking radius.
+  // Require it to sail clear before accepting another dock command.
+  let canDock = false;
+
   for (let id = 2; id <= Object.keys(state.fleets).length; id += 1) {
     const { position, ships } = state.fleets[id];
 
@@ -48,7 +53,17 @@ const createWorldCharacters = (map: Map) => {
     update: () => {
       player.update();
 
-      if (Input.getPressedE() && dock(player.position())) {
+      const playerPosition = player.position();
+
+      // Unlock docking only after the fleet has moved outside every port's
+      // approach area. This prevents a stale/duplicate confirm event from
+      // immediately undoing Set Sail at the departure port.
+      if (!portAdjacentAt(playerPosition)) {
+        canDock = true;
+      }
+
+      if (canDock && Input.getPressedE() && dock(playerPosition)) {
+        canDock = false;
         player.setHeading('');
         return;
       }
