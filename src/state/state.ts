@@ -29,6 +29,7 @@ type Mate = {
 
 export interface TradeVoyage {
   shipNumber: number;
+  originPortId: string;
   destinationPortId: string;
   status: 'outbound' | 'returning';
   elapsedDays: number;
@@ -66,6 +67,7 @@ export interface State {
   items: ItemId[];
   mates: Mate[];
   tradeBasePortId: string | null;
+  tradeMapView: boolean;
   tradeVoyages: TradeVoyage[];
   tradeReports: TradeReport[];
 }
@@ -87,6 +89,7 @@ const state = {
   debt: 0,
   items: [],
   tradeBasePortId: '1',
+  tradeMapView: false,
   tradeVoyages: [],
   tradeReports: [],
   mates: [

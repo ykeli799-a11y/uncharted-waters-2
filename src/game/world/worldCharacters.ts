@@ -55,6 +55,11 @@ const createWorldCharacters = (map: Map) => {
 
       const playerPosition = player.position();
 
+      if (state.tradeMapView && state.tradeVoyages.length === 0) {
+        state.tradeMapView = false;
+        canDock = true;
+      }
+
       // Unlock docking only after the fleet has moved outside every port's
       // approach area. This prevents a stale/duplicate confirm event from
       // immediately undoing Set Sail at the departure port.

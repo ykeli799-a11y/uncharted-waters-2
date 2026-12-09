@@ -3,7 +3,7 @@ import { portAdjacentAt } from '../game/port/portUtils';
 import createPort from '../game/port/port';
 import Input from '../input';
 import updateInterface from './updateInterface';
-import { updateGeneral } from './actionsPort';
+import { advanceTradeVoyages, updateGeneral } from './actionsPort';
 import {
   getCurrent,
   getIsSummer,
@@ -90,6 +90,7 @@ export const updateWorldStatus = () => {
 
 export const worldTimeTick = () => {
   state.timePassed += 20;
+  advanceTradeVoyages();
 
   if (shouldUpdateWorldStatus()) {
     updateWorldStatus();

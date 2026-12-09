@@ -11,6 +11,7 @@ import { itemData, ItemId } from '../data/itemData';
 import { TradeGoodId, tradeGoods, getTradePrice } from '../data/tradeGoods';
 import { getPortData } from '../game/port/portUtils';
 import type { TradeVoyage, TradeReport } from './state';
+import { getFromToAccountingForWrapAround } from '../game/world/sharedUtils';
 
 export const updateGeneral = () => {
   updateInterface.general({
@@ -387,7 +388,10 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string)
   const from = getPortData(basePortId);
   const to = getPortData(destinationPortId);
   if (from.isSupplyPort || to.isSupplyPort) return false;
-  const distance = Math.hypot(to.position.x - from.position.x, to.position.y - from.position.y);
+  const distance = Math.hypot(
+    getFromToAccountingForWrapAround(from.position.x, to.position.x),
+    to.position.y - from.position.y,
+  );
   const travelDays = Math.max(1, Math.ceil(distance / 65));
   const purchaseCost = goods.reduce((total, item) => {
     const id = item.type as TradeGoodId;
@@ -396,6 +400,7 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string)
 
   const voyage: TradeVoyage = {
     shipNumber,
+    originPortId: basePortId,
     destinationPortId,
     status: 'outbound',
     elapsedDays: 0,
@@ -404,17 +409,18 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string)
     revenue: 0,
   };
   state.tradeVoyages.push(voyage);
+  state.tradeMapView = true;
+  state.portId = null;
+  state.buildingId = null;
   updateGeneral();
   return true;
 };
 
 export const advanceTradeVoyages = () => {
   if (!state.tradeVoyages.length) return;
-  state.timePassed += 1440;
-
   const completed: TradeReport[] = [];
   state.tradeVoyages.forEach((voyage) => {
-    voyage.elapsedDays += 1;
+    voyage.elapsedDays += 20 / 1440;
     if (voyage.elapsedDays < voyage.travelDays) return;
 
     if (voyage.status === 'outbound') {
