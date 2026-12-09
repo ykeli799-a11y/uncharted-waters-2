@@ -95,7 +95,7 @@ export default function Bank() {
 
     if (step === 3) {
       vendorMessage = {
-        body: `Now you have ${savings} gold pieces in your savings account.`,
+        body: `您的存款帳戶目前共有 ${savings} 枚金幣。`,
         acknowledge: reset,
       };
     }
@@ -107,12 +107,12 @@ export default function Bank() {
     if (step === 0) {
       if (!savings) {
         vendorMessage = {
-          body: 'You don’t have any gold in your account.',
+          body: '您的帳戶中沒有金幣。',
           acknowledge: reset,
         };
       } else {
         vendorMessage = {
-          body: `Now you have ${savings} gold pieces in your savings account.`,
+          body: `您的存款帳戶目前共有 ${savings} 枚金幣。`,
           acknowledge: next,
         };
       }
@@ -145,7 +145,7 @@ export default function Bank() {
 
     if (step === 3) {
       vendorMessage = {
-        body: `Now you have ${savings} gold pieces in your savings account.`,
+        body: `您的存款帳戶目前共有 ${savings} 枚金幣。`,
         acknowledge: reset,
       };
     }
@@ -260,7 +260,7 @@ export default function Bank() {
         };
       } else {
         vendorMessage = {
-          body: `Now your debt is ${debt} gold.`,
+          body: `您目前的欠款為 ${debt} 枚金幣。`,
           acknowledge: next,
         };
       }
@@ -268,7 +268,7 @@ export default function Bank() {
 
     if (step === 4) {
       vendorMessage = {
-        body: 'The monthly interest rate is 10%. Please invest our loan wisely.',
+        body: '每月利率為 10%，請妥善運用這筆貸款。',
         acknowledge: reset,
       };
     }
