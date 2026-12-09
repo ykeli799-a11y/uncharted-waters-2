@@ -6,10 +6,9 @@ import { shipData } from '../data/shipData';
 import { Provisions, Ship } from '../game/world/fleets';
 import { minutesUntilNextMorning } from '../interface/interfaceUtils';
 import type { QuestId } from '../interface/quest/questData';
-import { getPlayerFleet, getPlayerFleetShip } from './selectorsFleet';
+import { getAvailableSpace, getPlayerFleet, getPlayerFleetShip } from './selectorsFleet';
 import { itemData, ItemId } from '../data/itemData';
 import { TradeGoodId, tradeGoods, getTradePrice } from '../data/tradeGoods';
-import { getAvailableSpace } from './selectorsFleet';
 import { getPortData } from '../game/port/portUtils';
 import type { TradeVoyage, TradeReport } from './state';
 
@@ -336,12 +335,9 @@ export const buyTradeGood = (
   if (state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber)) return false;
 
   const availableSpace = getAvailableSpace(shipNumber);
-  const price = getTradePrice(
-    goodId,
-    getPortData(state.portId || state.tradeBasePortId || '1').marketId,
-    getPortData(state.portId || state.tradeBasePortId || '1').economy,
-    false,
-  );
+  const port = getPortData(state.portId || state.tradeBasePortId || '1');
+  if (port.isSupplyPort) return false;
+  const price = getTradePrice(goodId, port.marketId, port.economy, false);
   const total = price * quantity;
   if (quantity > availableSpace || total > state.gold) return false;
 
@@ -368,6 +364,7 @@ export const sellTradeGood = (
   if (!cargo || cargo.quantity < quantity) return false;
 
   const port = getPortData(state.portId || state.tradeBasePortId || '1');
+  if (port.isSupplyPort) return false;
   const revenue = getTradePrice(goodId, port.marketId, port.economy, true) * quantity;
   cargo.quantity -= quantity;
   if (cargo.quantity === 0) {
@@ -388,7 +385,7 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string)
 
   const from = getPortData(basePortId);
   const to = getPortData(destinationPortId);
-  if (to.isSupplyPort) return false;
+  if (from.isSupplyPort || to.isSupplyPort) return false;
   const distance = Math.hypot(to.position.x - from.position.x, to.position.y - from.position.y);
   const travelDays = Math.max(1, Math.ceil(distance / 65));
   const purchaseCost = goods.reduce((total, item) => {
