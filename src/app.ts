@@ -4,7 +4,7 @@ import renderInterface from './interface/Interface';
 import createWorld from './game/world/world';
 import createPort from './game/port/port';
 
-import state from './state/state';
+import state, { saveState } from './state/state';
 import { updateGeneral } from './state/actionsPort';
 import { setDockedFleetPositions } from './state/actionsWorld';
 
@@ -17,6 +17,17 @@ const start = async () => {
   updateGeneral();
 
   setDockedFleetPositions();
+
+  // Autosave every three seconds, and again when the page is backgrounded or closed.
+  window.setInterval(saveState, 3000);
+  window.addEventListener('pagehide', saveState);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') saveState();
+  });
+  window.addEventListener('game:save', () => {
+    const saved = saveState();
+    window.dispatchEvent(new CustomEvent('game:save-result', { detail: { saved } }));
+  });
 
   const loop = () => {
     if (state.portId !== null) {

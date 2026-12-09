@@ -72,13 +72,47 @@ export interface State {
   tradeReports: TradeReport[];
 }
 
-const savedState = JSON.parse(
-  window.localStorage.getItem(SAVED_STATE_KEY) || '{}',
-) as Partial<State>;
+type SavedState = Partial<
+  Pick<
+    State,
+    | 'portId'
+    | 'timePassed'
+    | 'fleets'
+    | 'dayAtSea'
+    | 'gold'
+    | 'quests'
+    | 'usedShipsAtPort'
+    | 'savings'
+    | 'debt'
+    | 'items'
+    | 'mates'
+    | 'tradeBasePortId'
+    | 'tradeMapView'
+    | 'tradeVoyages'
+    | 'tradeReports'
+    | 'seaArea'
+    | 'wind'
+    | 'current'
+    | 'playerFleet'
+  >
+>;
+
+const loadSavedState = (): SavedState => {
+  try {
+    const raw = window.localStorage.getItem(SAVED_STATE_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    return parsed as SavedState;
+  } catch {
+    return {};
+  }
+};
+
+const savedState = loadSavedState();
 
 const state = {
   portId: '1',
-  buildingId: null,
   timePassed: START_TIME_PASSED,
   fleets,
   dayAtSea: 0,
@@ -99,6 +133,42 @@ const state = {
     },
   ] as Mate[],
   ...savedState,
+  // Never restore an open dialog/building; resume at its containing port.
+  buildingId: null,
 } as State;
+
+export const saveState = (): boolean => {
+  const snapshot: SavedState = {
+    portId: state.portId,
+    timePassed: state.timePassed,
+    fleets: state.fleets,
+    dayAtSea: state.dayAtSea,
+    gold: state.gold,
+    quests: state.quests,
+    usedShipsAtPort: state.usedShipsAtPort,
+    savings: state.savings,
+    debt: state.debt,
+    items: state.items,
+    mates: state.mates,
+    tradeBasePortId: state.tradeBasePortId,
+    tradeMapView: state.tradeMapView,
+    tradeVoyages: state.tradeVoyages,
+    tradeReports: state.tradeReports,
+    seaArea: state.seaArea,
+    wind: state.wind,
+    current: state.current,
+    playerFleet: state.playerFleet,
+  };
+
+  try {
+    window.localStorage.setItem(
+      SAVED_STATE_KEY,
+      JSON.stringify({ version: 1, savedAt: Date.now(), ...snapshot }),
+    );
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 export default state;
