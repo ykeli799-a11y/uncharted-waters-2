@@ -28,6 +28,7 @@
       flex-shrink: 0 !important;
       transform-origin: center center !important;
     }
+    #mobile-gamepad.mobile-controls-hidden { display: none !important; }
     #mobile-gamepad {
       position: fixed !important;
       bottom: 14px !important;
@@ -106,6 +107,26 @@
     </div>
   `;
   document.documentElement.appendChild(pad);
+
+  // The on-screen movement buttons are only useful on the world/port view.
+  // Hide them while a building interface (including the trade market) is open
+  // so they cannot cover purchase, sale, or dispatch controls.
+  const syncPadVisibility = () => {
+    const buildingOpen = Boolean(
+      document.querySelector('#game [data-test="building"]'),
+    );
+    pad.classList.toggle('mobile-controls-hidden', buildingOpen);
+  };
+
+  const gameRoot = document.getElementById('game');
+  if (gameRoot) {
+    const buildingObserver = new MutationObserver(syncPadVisibility);
+    buildingObserver.observe(gameRoot, {
+      childList: true,
+      subtree: true,
+    });
+  }
+  syncPadVisibility();
 
   const sendKey = (t, k) => {
     document.dispatchEvent(new KeyboardEvent(t, { key: k, bubbles: true }));
