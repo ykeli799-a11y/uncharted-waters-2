@@ -29,13 +29,13 @@ export default function HarborSupplyInput({
       <MessageBox>
         <div className="w-[400px] px-4 py-2 text-2xl">
           {provision === 'water' &&
-            'Water is free. How many barrels should we load?'}
+            '水不收費。要裝載多少桶？'}
           {provision === 'food' &&
-            `Food will cost us ${provisionCost[provision]} gold pieces per barrel. How many barrels will we buy?`}
+            `每桶食物要 ${provisionCost[provision]} 枚金幣。要購買多少桶？`}
           {provision === 'lumber' &&
-            `Lumber will cost us ${provisionCost[provision]} gold pieces per plank. How many planks will we buy?`}
+            `每根木材要 ${provisionCost[provision]} 枚金幣。要購買多少根？`}
           {provision === 'shot' &&
-            `Cannonballs will cost us ${provisionCost[provision]} gold pieces per barrel. How many barrels will we buy?`}{' '}
+            `每桶砲彈要 ${provisionCost[provision]} 枚金幣。要購買多少桶？`}{' '}
           <InputNumber
             limit={availableSpace}
             onComplete={(quantity) => {
