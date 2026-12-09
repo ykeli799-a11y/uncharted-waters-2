@@ -41,12 +41,20 @@ const isWasd = (key: string): key is Wasd => key in cardinalKeyMap;
 let pressedWasd: Wasd[] = [];
 
 let pressedE = false;
+let isEKeyDown = false;
+let consumeEKeyup = false;
 
 const PRESSED_E_TIME_MARGIN = 250;
 let pressedETimeoutId: number;
 
 const onKeydown = (e: KeyboardEvent) => {
   const pressedKey = e.key.toLowerCase();
+
+  if (pressedKey === 'e') {
+    isEKeyDown = true;
+    consumeEKeyup = false;
+    return;
+  }
 
   if (isWasd(pressedKey) && !pressedWasd.includes(pressedKey)) {
     pressedWasd.unshift(pressedKey);
@@ -61,6 +69,16 @@ const onKeyup = (e: KeyboardEvent) => {
   }
 
   if (pressedKey === 'e') {
+    isEKeyDown = false;
+
+    // The E key may have confirmed "Set Sail" immediately before the
+    // world screen appeared. Do not reinterpret that same key release as
+    // a fresh "Dock" command.
+    if (consumeEKeyup) {
+      consumeEKeyup = false;
+      return;
+    }
+
     pressedE = true;
 
     window.clearTimeout(pressedETimeoutId);
@@ -95,6 +113,11 @@ const Input = {
   getPressedE: () => pressedE,
   reset: () => {
     pressedWasd = [];
+
+    // Ignore the release belonging to an E press that changed game stages.
+    if (isEKeyDown) {
+      consumeEKeyup = true;
+    }
 
     pressedE = false;
 
