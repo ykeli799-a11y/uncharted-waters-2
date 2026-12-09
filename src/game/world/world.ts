@@ -4,14 +4,19 @@ import PercentNextMove from '../../percentNextMove';
 import createWorldCharacters, { getStartFrame } from './worldCharacters';
 import { getTimeOfDay } from '../../state/selectors';
 import { worldTimeTick } from '../../state/actionsWorld';
-import { drawCamera, drawCharacter, getCameraPosition } from './sharedUtils';
-import { TILE_SIZE } from '../../constants';
-import state, { TradeVoyage } from '../../state/state';
+import {
+  drawCamera,
+  drawCharacter,
+  getCameraPosition,
+  getFromToAccountingForWrapAround,
+} from './sharedUtils';
+import { TILE_SIZE, WORLD_MAP_COLUMNS } from '../../constants';
+import state from '../../state/state';
+import type { TradeVoyage } from '../../state/state';
 import { getPortData } from '../port/portUtils';
-import { getFromToAccountingForWrapAround } from './sharedUtils';
 
 const getTradeShipPosition = (voyage: TradeVoyage) => {
-  const origin = getPortData(voyage.originPortId).position;
+  const origin = getPortData(voyage.originPortId || state.tradeBasePortId || '1').position;
   const destination = getPortData(voyage.destinationPortId).position;
   const progress = Math.max(0, Math.min(1, voyage.elapsedDays / voyage.travelDays));
   const from = voyage.status === 'outbound' ? origin : destination;
@@ -19,7 +24,7 @@ const getTradeShipPosition = (voyage: TradeVoyage) => {
   const deltaX = getFromToAccountingForWrapAround(from.x, to.x);
 
   return {
-    x: ((from.x + deltaX * progress) % 2160 + 2160) % 2160,
+    x: ((from.x + deltaX * progress) % WORLD_MAP_COLUMNS + WORLD_MAP_COLUMNS) % WORLD_MAP_COLUMNS,
     y: from.y + (to.y - from.y) * progress,
   };
 };
@@ -109,7 +114,7 @@ const createWorld = () => {
         const destinationName = getPortData(
           activeVoyage.status === 'outbound'
             ? activeVoyage.destinationPortId
-            : activeVoyage.originPortId,
+            : activeVoyage.originPortId || state.tradeBasePortId || '1',
         ).name;
         const progress = Math.floor(
           (activeVoyage.elapsedDays / activeVoyage.travelDays) * 100,
