@@ -396,6 +396,7 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string)
 
   const voyage: TradeVoyage = {
     shipNumber,
+    originPortId: basePortId,
     destinationPortId,
     status: 'outbound',
     elapsedDays: 0,
@@ -410,11 +411,9 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string)
 
 export const advanceTradeVoyages = () => {
   if (!state.tradeVoyages.length) return;
-  state.timePassed += 1440;
-
   const completed: TradeReport[] = [];
   state.tradeVoyages.forEach((voyage) => {
-    voyage.elapsedDays += 1;
+    voyage.elapsedDays += 20 / 1440;
     if (voyage.elapsedDays < voyage.travelDays) return;
 
     if (voyage.status === 'outbound') {
