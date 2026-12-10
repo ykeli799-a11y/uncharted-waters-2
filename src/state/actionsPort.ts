@@ -16,7 +16,7 @@ import type { TradeVoyage, TradeReport } from './state';
 
 import { START_DATE } from '../constants';
 import { getCurrent, getIsSummer, getSeaArea, getWind } from '../game/world/windCurrent';
-import getShipSpeed from '../game/world/shipSpeed';
+import { getVoyageSpeed } from '../game/world/voyageSpeed';
 import createMap from '../map';
 import { findSeaRoute, getPositionAtSeaRouteDistance, getSeaRouteHeading, getSeaRouteLength } from '../game/world/seaRoute';
 
@@ -37,11 +37,6 @@ const getTradeSeaRoute = (originPortId: string, destinationPortId: string) => {
   }
   return tradeSeaRoutes.get(routeKey);
 };
-const currentAlongHeading = (direction: number, heading: number, strength: number) => {
-  const alignment = Math.cos(((direction - heading) * Math.PI) / 4);
-  return Math.max(0.55, Math.min(1.35, 1 + alignment * strength * 0.035));
-};
-
 export const updateGeneral = () => {
   updateInterface.general({
     portId: state.portId,
@@ -609,27 +604,18 @@ export const advanceTradeVoyages = () => {
         luck: 0,
       },
     };
-    const durabilityFactor = Math.max(
-      0.35,
-      Math.min(1, ship.durability / shipData[ship.id].durability),
-    );
-    const ownShipSpeed = getShipSpeed(ship, captain, heading, wind) * durabilityFactor;
-
-    // Every dispatched ship sails independently using its own hull,
-    // captain, durability, wind and current. No flagship speed cap applies.
-    const shipSpeed = ownShipSpeed;
-    const currentFactor = currentAlongHeading(current.direction, heading, current.speed);
+    const shipSpeed = getVoyageSpeed(ship, captain, heading, wind, current);
 
     // The game's 20-minute world tick moves this ship by its real sailing
     // speed (same speed/40 scale as direct player control). Destination is
     // only a route request; it never supplies an ETA or progress percentage.
     const nextDistance = Math.min(
       routeLength,
-      distanceTravelled + (shipSpeed * currentFactor) / 40,
+      distanceTravelled + shipSpeed / 40,
     );
     voyage.distanceTravelled = nextDistance;
     voyage.position = getPositionAtSeaRouteDistance(route, nextDistance);
-    voyage.speedFactor = shipSpeed * currentFactor;
+    voyage.speedFactor = shipSpeed;
     voyage.elapsedDays = nextDistance / Math.max(routeLength, 1);
 
     if (nextDistance < routeLength) return;
