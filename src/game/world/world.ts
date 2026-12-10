@@ -51,6 +51,10 @@ const createWorld = (canvasId = 'camera') => {
     },
     // The port scene owns the shared movement clock while the inset is open.
     updateVoyagesOnly: () => {
+      // Advance the same 67ms movement clock used by direct player sailing.
+      // Without this update, the value stays at zero in port and the trade
+      // ship would receive one full game tick on every animation frame.
+      PercentNextMove.update();
       if (PercentNextMove.get() === 0) {
         worldTimeTick();
       }
