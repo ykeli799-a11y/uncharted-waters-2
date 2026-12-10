@@ -608,7 +608,37 @@ export const advanceTradeVoyages = () => {
       0.35,
       Math.min(1, ship.durability / shipData[ship.id].durability),
     );
-    const shipSpeed = getShipSpeed(ship, captain, heading, wind) * durabilityFactor;
+    const ownShipSpeed = getShipSpeed(ship, captain, heading, wind) * durabilityFactor;
+
+    // The flagship establishes the fleet's sailing pace. A newly added fast
+    // ship must still traverse the same sea route over time rather than appear
+    // to fly across the map; slower hulls retain their own lower speed.
+    const flagship = state.fleets['1'].ships[0];
+    const flagshipMate = state.mates.find(({ role }) => role === 0);
+    const flagshipCaptain = flagshipMate
+      ? getSailor(flagshipMate.sailorId)
+      : {
+          navigationLevel: 0,
+          stats: {
+            leadership: 0,
+            seamanship: 50,
+            knowledge: 0,
+            intuition: 0,
+            courage: 0,
+            swordplay: 0,
+            charm: 0,
+            luck: 0,
+          },
+        };
+    const flagshipDurability = flagship
+      ? Math.max(0.35, Math.min(1, flagship.durability / shipData[flagship.id].durability))
+      : 1;
+    const flagshipSpeed = flagship
+      ? getShipSpeed(flagship, flagshipCaptain, heading, wind) * flagshipDurability
+      : ownShipSpeed;
+    const shipSpeed = voyage.shipNumber === 0
+      ? ownShipSpeed
+      : Math.min(ownShipSpeed, flagshipSpeed);
     const currentFactor = currentAlongHeading(current.direction, heading, current.speed);
 
     // The game's 20-minute world tick moves this ship by its real sailing
