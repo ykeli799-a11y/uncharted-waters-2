@@ -36,6 +36,9 @@ export interface TradeVoyage {
   travelDays: number;
   purchaseCost: number;
   revenue: number;
+  speedFactor?: number;
+  windSpeed?: number;
+  currentSpeed?: number;
 }
 
 export interface TradeReport {
