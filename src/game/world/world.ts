@@ -190,7 +190,7 @@ const createWorld = (canvasId = 'camera') => {
         const durabilityPercent = Math.round((tradeShip.durability / shipDesign.durability) * 100);
         context.font = '11px sans-serif';
         context.fillText(
-          `航速 ${((activeVoyage.speedFactor ?? 1) * 100).toFixed(0)}% 風 ${compassArrows[activeVoyage.windDirection ?? 0]}${activeVoyage.windSpeed ?? 0} 洋流 ${compassArrows[activeVoyage.currentDirection ?? 0]}${activeVoyage.currentSpeed ?? 0} 船況 ${durabilityPercent}%`,
+          `航速 ${(activeVoyage.speedFactor ?? 0).toFixed(1)} 風 ${compassArrows[activeVoyage.windDirection ?? 0]}${activeVoyage.windSpeed ?? 0} 洋流 ${compassArrows[activeVoyage.currentDirection ?? 0]}${activeVoyage.currentSpeed ?? 0} 船況 ${durabilityPercent}%`,
           screenX,
           screenY - 7,
           200,
