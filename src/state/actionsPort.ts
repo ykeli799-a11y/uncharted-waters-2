@@ -360,10 +360,15 @@ export const buyTradeGood = (
 ) => {
   const ship = state.fleets['1'].ships[shipNumber];
   if (!ship || !Number.isInteger(quantity) || quantity <= 0) return false;
-  if (state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber)) return false;
+  const activeVoyage = state.tradeVoyages.find((voyage) => voyage.shipNumber === shipNumber);
+  if (activeVoyage && activeVoyage.status !== 'atDestination') return false;
 
   const availableSpace = getAvailableSpace(shipNumber);
-  const port = getPortData(state.portId || state.tradeBasePortId || '1');
+  const port = getPortData(
+    activeVoyage?.status === 'atDestination'
+      ? activeVoyage.destinationPortId
+      : state.portId || state.tradeBasePortId || '1',
+  );
   if (port.isSupplyPort) return false;
   const price = getTradePrice(goodId, port.marketId, port.economy, false);
   const total = price * quantity;
@@ -376,6 +381,9 @@ export const buyTradeGood = (
     ship.cargo.push({ type: goodId, quantity });
   }
   state.gold -= total;
+  if (activeVoyage?.status === 'atDestination') {
+    activeVoyage.purchaseCost += total;
+  }
   updateGeneral();
   return true;
 };
@@ -452,6 +460,26 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string)
   return true;
 };
 
+export const dispatchTradeReturn = (shipNumber: number) => {
+  const voyage = state.tradeVoyages.find(
+    (item) => item.shipNumber === shipNumber && item.status === 'atDestination',
+  );
+  if (!voyage) return false;
+
+  const route = getTradeSeaRoute(voyage.originPortId, voyage.destinationPortId);
+  if (!route || route.length < 2) return false;
+
+  voyage.status = 'returning';
+  voyage.elapsedDays = 0;
+  voyage.distanceTravelled = 0;
+  voyage.position = route[route.length - 1];
+  voyage.routeLength = getSeaRouteLength(route);
+  voyage.weatherArea = undefined;
+  state.buildingId = null;
+  updateGeneral();
+  return true;
+};
+
 export const advanceTradeVoyages = () => {
   if (!state.tradeVoyages.length) return;
 
@@ -461,6 +489,8 @@ export const advanceTradeVoyages = () => {
   state.tradeVoyages.forEach((voyage) => {
     const ship = state.fleets['1'].ships[voyage.shipNumber];
     if (!ship) return;
+    // Hold the ship in port until the player buys its return cargo and orders it home.
+    if (voyage.status === 'atDestination') return;
 
     const outboundRoute = getTradeSeaRoute(voyage.originPortId, voyage.destinationPortId);
     if (!outboundRoute || outboundRoute.length < 2) return;
@@ -552,14 +582,29 @@ export const advanceTradeVoyages = () => {
           item.quantity;
         return false;
       });
-      state.gold += voyage.revenue;
-      voyage.status = 'returning';
+      const outboundRevenue = voyage.revenue;
+      state.gold += outboundRevenue;
+      voyage.status = 'atDestination';
       voyage.elapsedDays = 0;
       voyage.distanceTravelled = 0;
       voyage.position = route[route.length - 1];
       voyage.weatherArea = undefined;
+      // Keep the protagonist at the home base, but open the destination's
+      // market for loading the ship's second cargo before the return leg.
+      state.portId = voyage.originPortId;
+      state.buildingId = '1';
       interfaceNeedsUpdate = true;
     } else {
+      const home = getPortData(voyage.originPortId);
+      const returnRevenue = ship.cargo.reduce((total, item) => {
+        if (!(item.type in tradeGoods)) return total;
+        const goodId = item.type as TradeGoodId;
+        return total +
+          getTradePrice(goodId, home.marketId, home.economy, true) * item.quantity;
+      }, 0);
+      ship.cargo = ship.cargo.filter((item) => !(item.type in tradeGoods));
+      voyage.revenue += returnRevenue;
+      state.gold += returnRevenue;
       const destination = getPortData(voyage.destinationPortId);
       completed.push({
         shipName: ship.name,
@@ -569,9 +614,8 @@ export const advanceTradeVoyages = () => {
         profit: voyage.revenue - voyage.purchaseCost,
         completedAt: state.timePassed,
       });
-      // The ship has physically returned to its home port. Reopen the trade
-      // market so the player can immediately load the next cargo.
-      state.portId = state.tradeBasePortId || voyage.originPortId;
+      // The ship has physically returned and sold its second cargo at home.
+      state.portId = voyage.originPortId;
       state.buildingId = '1';
     }
   });
