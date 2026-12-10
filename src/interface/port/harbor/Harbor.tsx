@@ -55,6 +55,7 @@ export default function Harbor() {
         disabled: harborDisabledOptions.includes(s) || !getPlayerFleet().length,
       }))}
       onSelect={(s) => selectOption(s)}
+      onCancel={back}
       hidden={option !== null}
     />
   );
