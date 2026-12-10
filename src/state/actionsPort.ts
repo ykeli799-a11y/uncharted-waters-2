@@ -412,7 +412,9 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string)
     revenue: 0,
     speedFactor: 1,
     windSpeed: 0,
+    windDirection: 0,
     currentSpeed: 0,
+    currentDirection: 0,
   };
   state.tradeVoyages.push(voyage);
   // Keep the player docked at the home port. The voyage is shown in a
@@ -458,7 +460,9 @@ export const advanceTradeVoyages = () => {
     const speedFactor = getSailingSpeedFactor(ship, wind, current, heading);
     voyage.speedFactor = speedFactor;
     voyage.windSpeed = wind.speed;
+    voyage.windDirection = wind.direction;
     voyage.currentSpeed = current.speed;
+    voyage.currentDirection = current.direction;
     voyage.elapsedDays += (20 / 1440) * speedFactor;
     if (voyage.elapsedDays < voyage.travelDays) return;
 
