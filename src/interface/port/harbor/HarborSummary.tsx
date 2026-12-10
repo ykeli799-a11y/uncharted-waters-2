@@ -26,7 +26,8 @@ export default function HarborSummary() {
             const loadPercent = getLoadPercent(i);
 
             return (
-              // TODO give ships an ID; current key isn’t fool-proof
+              <>
+              {/* TODO give ships an ID; */} current key isn’t fool-proof
               <div
                 className="flex items-center mt-2"
                 key={`${ship.id}-${ship.name}`}
@@ -76,6 +77,7 @@ export default function HarborSummary() {
                   return `狀態：${voyageStatus}　貨物：${cargoText}`;
                 })()}
               </div>
+              </>
             );
           })}
           <div className="mt-3 border-t border-[#8a7048] pt-2 text-lg">
