@@ -5,6 +5,7 @@ import { setSail } from '../../../state/actionsWorld';
 import { autoSupplyFleetAtHome } from '../../../state/actionsPort';
 import BuildingWrapper from '../BuildingWrapper';
 import useBuilding from '../hooks/useBuilding';
+import useCancel from '../hooks/useCancel';
 import {
   CharacterMessageBoxType,
   VendorMessageBoxType,
@@ -36,6 +37,10 @@ export default function Harbor() {
 
   const { option } = state;
 
+  // The main menu owns Escape while visible. When a harbor sub-screen is open,
+  // keep Escape wired so the player can return to the harbor menu.
+  useCancel(option !== null ? back : undefined);
+
   let vendorMessage: VendorMessageBoxType = {
     body: '喂，夥計，準備要出港了嗎？',
   };
@@ -50,7 +55,6 @@ export default function Harbor() {
         disabled: harborDisabledOptions.includes(s) || !getPlayerFleet().length,
       }))}
       onSelect={(s) => selectOption(s)}
-      onCancel={back}
       hidden={option !== null}
     />
   );
