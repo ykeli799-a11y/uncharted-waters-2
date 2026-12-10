@@ -14,6 +14,7 @@ import { TILE_SIZE, WORLD_MAP_COLUMNS } from '../../constants';
 import state from '../../state/state';
 import type { TradeVoyage } from '../../state/state';
 import { getPortData } from '../port/portUtils';
+import { t } from '../../i18n/zhHant';
 
 const getTradeShipPosition = (voyage: TradeVoyage) => {
   const origin = getPortData(voyage.originPortId || state.tradeBasePortId || '1').position;
@@ -29,8 +30,9 @@ const getTradeShipPosition = (voyage: TradeVoyage) => {
   };
 };
 
-const createWorld = () => {
-  const canvas = document.getElementById('camera') as HTMLCanvasElement;
+const createWorld = (canvasId = 'camera') => {
+  const canvas = document.getElementById(canvasId) as HTMLCanvasElement;
+  if (!canvas) throw Error(`World canvas not found: ${canvasId}`);
   const context = canvas.getContext('2d', { alpha: false })!;
 
   const width = canvas.width / TILE_SIZE;
@@ -51,6 +53,12 @@ const createWorld = () => {
       worldTimeTick();
 
       characters.update();
+    },
+    // The port scene owns the shared movement clock while the inset is open.
+    updateVoyagesOnly: () => {
+      if (PercentNextMove.get() === 0) {
+        worldTimeTick();
+      }
     },
     draw: () => {
       const player = characters.player();
@@ -116,11 +124,12 @@ const createWorld = () => {
             ? activeVoyage.destinationPortId
             : activeVoyage.originPortId || state.tradeBasePortId || '1',
         ).name;
+        const translatedDestinationName = t(destinationName);
         const progress = Math.floor(
           (activeVoyage.elapsedDays / activeVoyage.travelDays) * 100,
         );
         context.fillText(
-          `${tradeShip.name} ${activeVoyage.status === 'outbound' ? '前往' : '返航'} ${destinationName} ${progress}%`,
+          `${tradeShip.name} ${activeVoyage.status === 'outbound' ? '前往' : '返航'} ${translatedDestinationName} ${progress}%`,
           screenX,
           screenY - 12,
           180,
