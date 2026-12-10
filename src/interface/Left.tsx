@@ -76,12 +76,12 @@ export default function Left({
           type="button"
           className="w-full border-2 border-[#6b4b2b] bg-[#ead7a5] px-3 py-2 text-sm font-bold text-[#34271d] shadow hover:bg-[#d9bd80] active:translate-y-px"
           onClick={() => {
-            const confirmed = window.confirm(
-              '確定要重新開始遊戲嗎？目前進度、船隊與貿易紀錄都會清除。',
-            );
-            if (!confirmed) return;
+            // Start a fresh game immediately; avoid native confirmation dialogs
+            // that may not be presented by some mobile webviews.
             window.localStorage.removeItem(SAVED_STATE_KEY);
-            window.location.reload();
+            const restartUrl = new URL(window.location.href);
+            restartUrl.searchParams.set('restart', String(Date.now()));
+            window.location.assign(restartUrl.toString());
           }}
         >
           重新開始
