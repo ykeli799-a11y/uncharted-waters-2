@@ -102,6 +102,11 @@ export const findSeaRoute = (
   parents.fill(-1);
   const closed = new Uint8Array(total);
   const heap: HeapNode[] = [];
+  const directions = [
+    [-1, 0, 1], [1, 0, 1], [0, -1, 1], [0, 1, 1],
+    [-1, -1, Math.SQRT2], [1, -1, Math.SQRT2],
+    [-1, 1, Math.SQRT2], [1, 1, Math.SQRT2],
+  ];
 
   // Multi-source A*: seed every nearby water tile. This allows the search to
   // bypass a nearest-but-isolated inlet and use another valid coastal opening.
