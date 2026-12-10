@@ -16,6 +16,9 @@ import type { TradeVoyage } from '../../state/state';
 import { getPortData } from '../port/portUtils';
 import { t } from '../../i18n/zhHant';
 import { findSeaRoute, getPositionAlongSeaRoute } from './seaRoute';
+import { shipData } from '../../data/shipData';
+
+const compassArrows = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
 
 const getTradeShipPosition = (voyage: TradeVoyage, route: ReturnType<typeof findSeaRoute>) => {
   if (!route) return undefined;
@@ -156,10 +159,10 @@ const createWorld = (canvasId = 'camera') => {
         context.strokeStyle = '#ffe08a';
         context.lineWidth = 3;
         context.fillStyle = 'rgba(35, 27, 17, 0.88)';
-        context.fillRect(screenX - 5, screenY - 30, 190, 25);
-        context.strokeRect(screenX - 5, screenY - 30, 190, 25);
+        context.fillRect(screenX - 5, screenY - 38, 210, 45);
+        context.strokeRect(screenX - 5, screenY - 38, 210, 45);
         context.fillStyle = '#fff2c2';
-        context.font = 'bold 14px sans-serif';
+        context.font = 'bold 12px sans-serif';
         const destinationName = getPortData(
           activeVoyage.status === 'outbound'
             ? activeVoyage.destinationPortId
@@ -172,8 +175,17 @@ const createWorld = (canvasId = 'camera') => {
         context.fillText(
           `${tradeShip.name} ${activeVoyage.status === 'outbound' ? '前往' : '返航'} ${translatedDestinationName} ${progress}%`,
           screenX,
-          screenY - 12,
-          180,
+          screenY - 22,
+          200,
+        );
+        const shipDesign = shipData[tradeShip.id];
+        const durabilityPercent = Math.round((tradeShip.durability / shipDesign.durability) * 100);
+        context.font = '11px sans-serif';
+        context.fillText(
+          `航速 ${((activeVoyage.speedFactor ?? 1) * 100).toFixed(0)}% 風 ${compassArrows[activeVoyage.windDirection ?? 0]}${activeVoyage.windSpeed ?? 0} 洋流 ${compassArrows[activeVoyage.currentDirection ?? 0]}${activeVoyage.currentSpeed ?? 0} 船況 ${durabilityPercent}%`,
+          screenX,
+          screenY - 7,
+          200,
         );
         context.strokeStyle = '#ffe08a';
         context.lineWidth = 2;
