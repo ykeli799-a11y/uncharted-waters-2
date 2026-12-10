@@ -569,6 +569,10 @@ export const advanceTradeVoyages = () => {
         profit: voyage.revenue - voyage.purchaseCost,
         completedAt: state.timePassed,
       });
+      // The ship has physically returned to its home port. Reopen the trade
+      // market so the player can immediately load the next cargo.
+      state.portId = state.tradeBasePortId || voyage.originPortId;
+      state.buildingId = '1';
     }
   });
 
