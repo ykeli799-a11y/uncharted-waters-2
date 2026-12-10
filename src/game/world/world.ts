@@ -10,24 +10,18 @@ import {
   getCameraPosition,
   getFromToAccountingForWrapAround,
 } from './sharedUtils';
-import { TILE_SIZE, WORLD_MAP_COLUMNS } from '../../constants';
+import { TILE_SIZE } from '../../constants';
 import state from '../../state/state';
 import type { TradeVoyage } from '../../state/state';
 import { getPortData } from '../port/portUtils';
 import { t } from '../../i18n/zhHant';
+import { findSeaRoute, getPositionAlongSeaRoute } from './seaRoute';
 
-const getTradeShipPosition = (voyage: TradeVoyage) => {
-  const origin = getPortData(voyage.originPortId || state.tradeBasePortId || '1').position;
-  const destination = getPortData(voyage.destinationPortId).position;
+const getTradeShipPosition = (voyage: TradeVoyage, route: ReturnType<typeof findSeaRoute>) => {
+  if (!route) return undefined;
   const progress = Math.max(0, Math.min(1, voyage.elapsedDays / voyage.travelDays));
-  const from = voyage.status === 'outbound' ? origin : destination;
-  const to = voyage.status === 'outbound' ? destination : origin;
-  const deltaX = getFromToAccountingForWrapAround(from.x, to.x);
-
-  return {
-    x: ((from.x + deltaX * progress) % WORLD_MAP_COLUMNS + WORLD_MAP_COLUMNS) % WORLD_MAP_COLUMNS,
-    y: from.y + (to.y - from.y) * progress,
-  };
+  const sailingRoute = voyage.status === 'outbound' ? route : [...route].reverse();
+  return getPositionAlongSeaRoute(sailingRoute, progress);
 };
 
 const createWorld = (canvasId = 'camera') => {
@@ -39,6 +33,8 @@ const createWorld = (canvasId = 'camera') => {
   const height = canvas.height / TILE_SIZE;
 
   const map = createMap([Math.ceil(width + 1), Math.ceil(height + 1)]);
+  let cachedRouteKey = '';
+  let cachedSeaRoute: ReturnType<typeof findSeaRoute> = undefined;
 
   const characters = createWorldCharacters(map);
 
@@ -66,7 +62,24 @@ const createWorld = (canvasId = 'camera') => {
       const tradeShip = activeVoyage
         ? state.fleets['1'].ships[activeVoyage.shipNumber]
         : undefined;
-      const tradePosition = activeVoyage ? getTradeShipPosition(activeVoyage) : undefined;
+      if (activeVoyage) {
+        const routeKey = `${activeVoyage.originPortId}:${activeVoyage.destinationPortId}`;
+        if (routeKey !== cachedRouteKey) {
+          cachedRouteKey = routeKey;
+          cachedSeaRoute = findSeaRoute(
+            getPortData(activeVoyage.originPortId).position,
+            getPortData(activeVoyage.destinationPortId).position,
+            map.tilemapRows,
+            map.collisionAt,
+          );
+        }
+      } else {
+        cachedRouteKey = '';
+        cachedSeaRoute = undefined;
+      }
+      const tradePosition = activeVoyage
+        ? getTradeShipPosition(activeVoyage, cachedSeaRoute)
+        : undefined;
       const cameraTarget = tradePosition
         ? { position: () => tradePosition, width: 2, height: 2 }
         : player;
@@ -91,6 +104,25 @@ const createWorld = (canvasId = 'camera') => {
           PercentNextMove.get(),
         );
       });
+
+      if (activeVoyage && cachedSeaRoute) {
+        context.save();
+        context.beginPath();
+        context.setLineDash([5, 4]);
+        context.strokeStyle = 'rgba(255, 224, 138, 0.8)';
+        context.lineWidth = 2;
+        const route = activeVoyage.status === 'outbound'
+          ? cachedSeaRoute
+          : [...cachedSeaRoute].reverse();
+        route.forEach((point, index) => {
+          const x = getFromToAccountingForWrapAround(camera.x, point.x) * TILE_SIZE;
+          const y = (point.y - camera.y) * TILE_SIZE;
+          if (index === 0) context.moveTo(x, y);
+          else context.lineTo(x, y);
+        });
+        context.stroke();
+        context.restore();
+      }
 
       if (activeVoyage && tradeShip && tradePosition) {
         const tradeCharacter = {

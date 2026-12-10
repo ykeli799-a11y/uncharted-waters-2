@@ -1,0 +1,46 @@
+import { describe, expect, test } from 'vitest';
+import { findSeaRoute, getPositionAlongSeaRoute } from './seaRoute';
+
+describe('sea route planning', () => {
+  test('routes around a land barrier instead of crossing it', () => {
+    const collisionAt = ({ x, y }: { x: number; y: number }) =>
+      x === 6 && y !== 2;
+
+    const route = findSeaRoute(
+      { x: 2, y: 10 },
+      { x: 10, y: 10 },
+      24,
+      collisionAt,
+    );
+
+    expect(route).toBeDefined();
+    expect(route!.length).toBeGreaterThan(9);
+    expect(route!.every((point) => !collisionAt(point))).toBe(true);
+    expect(route!.some((point) => point.y === 2)).toBe(true);
+  });
+
+  test('moves along the route by distance, including turns', () => {
+    const route = [
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+      { x: 1, y: 1 },
+      { x: 2, y: 1 },
+    ];
+
+    expect(getPositionAlongSeaRoute(route, 0)).toEqual({ x: 0, y: 0 });
+    expect(getPositionAlongSeaRoute(route, 0.5)).toEqual({ x: 1, y: 0.5 });
+    expect(getPositionAlongSeaRoute(route, 1)).toEqual({ x: 2, y: 1 });
+  });
+
+  test('uses the short route across the world map horizontal seam', () => {
+    const route = findSeaRoute(
+      { x: 2158, y: 10 },
+      { x: 2, y: 10 },
+      24,
+      () => false,
+    );
+
+    expect(route).toBeDefined();
+    expect(route!.length).toBeLessThan(8);
+  });
+});
