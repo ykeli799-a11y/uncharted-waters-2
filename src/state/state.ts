@@ -185,7 +185,6 @@ const loadSavedState = (): SavedState => {
 const savedState = loadSavedState();
 
 const state = {
-  portId: '1',
   timePassed: START_TIME_PASSED,
   fleets,
   dayAtSea: 0,
@@ -195,7 +194,6 @@ const state = {
   savings: 0,
   debt: 0,
   items: [],
-  tradeBasePortId: '1',
   tradeMapView: false,
   tradeVoyages: [],
   tradeReports: [],
@@ -207,6 +205,10 @@ const state = {
     },
   ] as Mate[],
   ...savedState,
+  // This trading simulation keeps the protagonist at Lisbon while dispatched
+  // ships travel independently; ignore stale saves that used Seville as home.
+  portId: '1',
+  tradeBasePortId: '1',
   // Resume the destination market if a ship arrived and is waiting for return cargo.
   buildingId: savedState.tradeVoyages?.some(
     (voyage) => voyage.status === 'atDestination',

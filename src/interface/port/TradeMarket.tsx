@@ -8,6 +8,7 @@ import {
   dispatchTradeReturn,
   getLastTradeDispatchError,
   exitBuilding,
+  TRADE_HOME_PORT_ID,
 } from '../../state/actionsPort';
 import { getAvailableSpace, getPlayerFleet } from '../../state/selectorsFleet';
 import { tradeGoods, TradeGoodId } from '../../data/tradeGoods';
@@ -34,12 +35,12 @@ export default function TradeMarket() {
   const atDestination = activeVoyage?.status === 'atDestination';
   const currentPortId = atDestination
     ? activeVoyage.destinationPortId
-    : state.portId || state.tradeBasePortId || '1';
+    : TRADE_HOME_PORT_ID;
   const currentPort = getPortData(currentPortId);
-  const basePortId = state.tradeBasePortId || state.portId || currentPortId;
+  const basePortId = TRADE_HOME_PORT_ID;
   const atBase = currentPortId === basePortId;
   const destinationPort = getPortData(
-    atDestination ? activeVoyage.originPortId : destinationPortId,
+    atDestination ? TRADE_HOME_PORT_ID : destinationPortId,
   );
 
   const refresh = () => setRefresh((value) => value + 1);
@@ -127,6 +128,9 @@ export default function TradeMarket() {
                     {!atBase && !atDestination && (
                       <div className="text-red-700 mb-2">船隻航行中，抵達目的港後才能採購返航貨物。</div>
                     )}
+                    <div className="mb-2 text-sm text-[#76552d]">
+                      每次按下購買會以當下單價計算整批總額；整批完成後，市場才依購買總數調整下一次報價。
+                    </div>
                     <div className="mb-3">
                       購買數量：
                       <button className={buttonClass} onClick={() => setQuantity(Math.max(1, quantity - 1))}>－</button>
@@ -140,9 +144,9 @@ export default function TradeMarket() {
                         return (
                           <div key={good.id} className="flex flex-wrap items-center justify-between border border-[#9a825b] p-2">
                             <span>
-                              {good.name}　{price.toLocaleString()}／單位
+                              {good.name}　單價 {price.toLocaleString()}
                               <span className="ml-2 text-sm text-[#76552d]">
-                                {quote.specialty ? '港口特產' : '一般商品'}・庫存 {quote.stock}
+                                本批總額 {(price * quantity).toLocaleString()}・{quote.specialty ? '港口特產' : '一般商品'}・庫存 {quote.stock}
                                 {!quote.available ? '・缺貨' : ''}
                               </span>
                             </span>
@@ -173,18 +177,22 @@ export default function TradeMarket() {
                   <div className="space-y-3">
                     <div>{atDestination ? '第一批貨物已在目的港自動售出。請先在「採購商品」頁籤購買返航貨物，再按下方按鈕讓船隻依照實際船速與海況返航。' : '選擇目的港，船隻將依照船速與海況實際航行；抵達後自動出售第一批貨物，並開啟當地市場供你採購返航貨物。'}</div>
                     <label className="block">
-                      目的港：
-                      <select
-                        className="ml-2 p-2 border border-black"
-                        value={destinationPortId}
-                        onChange={(event) => setDestinationPortId(event.target.value)}
-                      >
-                        {regularPorts.map((port, index) => (
-                          <option value={String(index + 1)} key={t(port.name)}>
-                            {t(port.name)}
-                          </option>
-                        ))}
-                      </select>
+                      {atDestination ? '返航目的港：' : '目的港：'}
+                      {atDestination ? (
+                        <strong className="ml-2">里斯本</strong>
+                      ) : (
+                        <select
+                          className="ml-2 p-2 border border-black"
+                          value={destinationPortId}
+                          onChange={(event) => setDestinationPortId(event.target.value)}
+                        >
+                          {regularPorts.map((port, index) => (
+                            <option value={String(index + 1)} key={t(port.name)}>
+                              {t(port.name)}
+                            </option>
+                          ))}
+                        </select>
+                      )}
                     </label>
                     <div className="border-2 border-[#9a825b] bg-[#f5e9c8] p-3">
                       <div className="font-bold mb-2">
