@@ -598,12 +598,14 @@ export const advanceTradeVoyages = () => {
       interfaceNeedsUpdate = true;
     } else {
       const home = getPortData(voyage.originPortId);
-      const returnRevenue = ship.cargo.reduce((total, item) => {
-        if (!(item.type in tradeGoods)) return total;
-        const goodId = item.type as TradeGoodId;
-        return total +
-          getTradePrice(goodId, home.marketId, home.economy, true) * item.quantity;
-      }, 0);
+      const returnRevenue = home.isSupplyPort
+        ? 0
+        : ship.cargo.reduce((total, item) => {
+            if (!(item.type in tradeGoods)) return total;
+            const goodId = item.type as TradeGoodId;
+            return total +
+              getTradePrice(goodId, home.marketId, home.economy, true) * item.quantity;
+          }, 0);
       ship.cargo = ship.cargo.filter((item) => !(item.type in tradeGoods));
       voyage.revenue += returnRevenue;
       state.gold += returnRevenue;
