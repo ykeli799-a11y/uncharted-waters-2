@@ -78,6 +78,9 @@ export default function Left({
           onClick={() => {
             // Start a fresh game immediately; avoid native confirmation dialogs
             // that may not be presented by some mobile webviews.
+            // Mark the restart before navigation: pagehide fires on the old
+            // document and would otherwise write the old save back.
+            window.sessionStorage.setItem('restartGame', '1');
             window.localStorage.removeItem(SAVED_STATE_KEY);
             const restartUrl = new URL(window.location.href);
             restartUrl.searchParams.set('restart', String(Date.now()));
