@@ -39,9 +39,16 @@ const start = async () => {
         state.port.update();
         state.port.draw();
       }
-    }
 
-    if (state.portId === null) {
+      // Keep trade simulation running while the protagonist remains at port.
+      if (state.tradeVoyages.length) {
+        if (!state.world) {
+          state.world = createWorld('voyage-camera');
+        }
+        state.world.updateVoyagesOnly();
+        state.world.draw();
+      }
+    } else {
       if (!state.world) {
         state.world = createWorld();
       }
