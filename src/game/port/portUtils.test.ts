@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
-import { getPortData, portAdjacentAt } from './portUtils';
+import { getPortData, isAdjacentToPort, portAdjacentAt } from './portUtils';
 import { regularPorts, SUPPLY_PORT_BUILDINGS } from '../../data/portData';
 
 vi.mock('../../data/portData', async (importOriginal) => ({
@@ -101,6 +101,13 @@ describe('portUtils', () => {
 
     ({ tilemap } = getPortData('4'));
     expect(tilemap).toEqual(regularPorts.length);
+  });
+
+  test('departure lock checks only the selected port', () => {
+    expect(isAdjacentToPort({ x: 838, y: 358 }, '1')).toBe(true);
+    expect(isAdjacentToPort({ x: 838, y: 358 }, '2')).toBe(false);
+    expect(isAdjacentToPort({ x: 1674, y: 402 }, '2')).toBe(true);
+    expect(isAdjacentToPort({ x: 10, y: 10 }, '2')).toBe(false);
   });
 
   test('must be within [2, 1] or [1, 2] of a port to dock', () => {
