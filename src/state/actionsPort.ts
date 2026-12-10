@@ -12,6 +12,9 @@ import { TradeGoodId, tradeGoods, getTradePrice } from '../data/tradeGoods';
 import { getPortData } from '../game/port/portUtils';
 import type { TradeVoyage, TradeReport } from './state';
 import { getFromToAccountingForWrapAround } from '../game/world/sharedUtils';
+import { START_DATE } from '../constants';
+import { getCurrent, getIsSummer, getSeaArea, getWind } from '../game/world/windCurrent';
+import { getSailingSpeedFactor } from '../game/world/voyagePhysics';
 
 export const updateGeneral = () => {
   updateInterface.general({
@@ -425,9 +428,32 @@ export const advanceTradeVoyages = () => {
   let interfaceNeedsUpdate = false;
 
   state.tradeVoyages.forEach((voyage) => {
-    // Keep per-frame simulation work local to game state. React/UI updates on
-    // every world tick can overwhelm mobile browsers and freeze the game.
-    voyage.elapsedDays += 20 / 1440;
+    // The route is only the destination order. Actual travel time is determined
+    // by this ship's design, crew, cargo, damage, wind and current at sea.
+    const ship = state.fleets['1'].ships[voyage.shipNumber];
+    if (!ship) return;
+
+    const origin = getPortData(voyage.originPortId).position;
+    const destination = getPortData(voyage.destinationPortId).position;
+    const outboundProgress = Math.max(0, Math.min(1, voyage.elapsedDays / voyage.travelDays));
+    const routeProgress = voyage.status === 'outbound' ? outboundProgress : 1 - outboundProgress;
+    const dx = getFromToAccountingForWrapAround(origin.x, destination.x);
+    const samplePosition = {
+      x: ((origin.x + dx * routeProgress) % 2160 + 2160) % 2160,
+      y: origin.y + (destination.y - origin.y) * routeProgress,
+    };
+    const seaArea = getSeaArea(samplePosition);
+    const summer = getIsSummer(START_DATE, state.timePassed);
+    const wind = getWind(seaArea, summer);
+    const current = getCurrent(seaArea);
+    const direction = voyage.status === 'outbound' ? 1 : -1;
+    const headingLength = Math.hypot(dx, destination.y - origin.y) || 1;
+    const heading = {
+      x: (dx / headingLength) * direction,
+      y: ((destination.y - origin.y) / headingLength) * direction,
+    };
+    const speedFactor = getSailingSpeedFactor(ship, wind, current, heading);
+    voyage.elapsedDays += (20 / 1440) * speedFactor;
     if (voyage.elapsedDays < voyage.travelDays) return;
 
     if (voyage.status === 'outbound') {
