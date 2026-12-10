@@ -17,6 +17,23 @@ const marketSpecialties: Record<string, TradeGoodId[]> = {
   '10': ['spices', 'cloth'], '11': ['cloth', 'spices'], '12': ['spices', 'tea'],
   '13': ['silk', 'porcelain', 'tea'],
 };
+const portSpecialties: Record<string, TradeGoodId[]> = {
+  '1': ['wine', 'salt'],
+  '2': ['wine'],
+  '3': ['cloth', 'spices'],
+  '8': ['wine', 'salt'],
+  '9': ['cloth'],
+  '14': ['silk', 'spices'],
+  '19': ['grain', 'cloth'],
+  '30': ['cloth'],
+  '34': ['cloth', 'grain'],
+  '58': ['wine'],
+  '84': ['tea', 'spices'],
+  '87': ['spices'],
+  '95': ['silk', 'porcelain'],
+  '96': ['silk', 'porcelain', 'tea'],
+  '100': ['porcelain', 'tea'],
+};
 const industrySpecialties: Record<string, TradeGoodId[]> = {
   '1': ['wine', 'cloth'], '2': ['grain', 'cloth'], '3': ['cloth', 'silk'],
   '4': ['wine', 'salt'], '5': ['wine', 'cloth'], '6': ['salt', 'spices'],
@@ -38,6 +55,7 @@ const createPortMarket = (portId: string) => {
   const specialties = new Set<TradeGoodId>([
     ...(marketSpecialties[port.marketId] || []),
     ...(industrySpecialties[port.industryId] || []),
+    ...(portSpecialties[portId] || []),
   ]);
   const entries: Record<string, { stock: number; capacity: number; specialty: boolean }> = {};
   (Object.keys(tradeGoods) as TradeGoodId[]).forEach((goodId) => {
