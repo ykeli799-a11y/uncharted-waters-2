@@ -9,6 +9,8 @@ import state, { saveState } from './state/state';
 import { updateGeneral } from './state/actionsPort';
 import { setDockedFleetPositions } from './state/actionsWorld';
 
+type VoyageWorld = ReturnType<typeof createWorld>;
+
 const start = async () => {
   // Complete a pending restart before any initialization or autosave can run.
   if (window.sessionStorage.getItem('restartGame') === '1') {
@@ -36,6 +38,8 @@ const start = async () => {
     window.dispatchEvent(new CustomEvent('game:save-result', { detail: { saved } }));
   });
 
+  const voyageWorlds = new Map<number, VoyageWorld>();
+
   const loop = () => {
     if (state.portId !== null) {
       if (!state.port) {
@@ -47,16 +51,27 @@ const start = async () => {
         state.port.draw();
       }
 
-      // Keep trade simulation running while the protagonist remains at port.
-      const voyageCanvas = document.getElementById('voyage-camera') as HTMLCanvasElement | null;
-      if (voyageCanvas) voyageCanvas.style.display = state.tradeVoyages.length ? 'block' : 'none';
-
-      if (state.tradeVoyages.length) {
-        if (!state.world) {
-          state.world = createWorld('voyage-camera');
+      // Each dispatched ship gets its own canvas, camera and world renderer.
+      // Advance the shared simulation clock exactly once per frame, regardless
+      // of how many ships are currently sailing.
+      const activeShipNumbers = state.tradeVoyages.map((voyage) => voyage.shipNumber);
+      activeShipNumbers.forEach((shipNumber) => {
+        const canvasId = `voyage-camera-${shipNumber}`;
+        const canvas = document.getElementById(canvasId) as HTMLCanvasElement | null;
+        if (!canvas) return; // React mounts newly-created voyage panels on its next render.
+        let voyageWorld = voyageWorlds.get(shipNumber);
+        if (!voyageWorld) {
+          voyageWorld = createWorld(canvasId, shipNumber);
+          voyageWorlds.set(shipNumber, voyageWorld);
         }
-        state.world.updateVoyagesOnly();
-        state.world.draw();
+      });
+      for (const shipNumber of voyageWorlds.keys()) {
+        if (!activeShipNumbers.includes(shipNumber)) voyageWorlds.delete(shipNumber);
+      }
+      const voyageWorldList = [...voyageWorlds.values()];
+      if (voyageWorldList.length) {
+        voyageWorldList[0].updateVoyagesOnly();
+        voyageWorldList.forEach((voyageWorld) => voyageWorld.draw());
       }
     } else {
       if (!state.world) {
