@@ -470,9 +470,29 @@ export const advanceTradeVoyages = () => {
         };
     const dx = getFromToAccountingForWrapAround(origin.x, destination.x);
     const seaArea = getSeaArea(samplePosition);
-    const summer = getIsSummer(START_DATE, state.timePassed);
-    const wind = getWind(seaArea, summer);
-    const current = getCurrent(seaArea);
+    if (
+      voyage.weatherArea !== seaArea ||
+      state.timePassed % 240 === 0 ||
+      voyage.windDirection === undefined ||
+      voyage.currentDirection === undefined
+    ) {
+      const summer = getIsSummer(START_DATE, state.timePassed);
+      const wind = getWind(seaArea, summer);
+      const current = getCurrent(seaArea);
+      voyage.weatherArea = seaArea;
+      voyage.windSpeed = wind.speed;
+      voyage.windDirection = wind.direction;
+      voyage.currentSpeed = current.speed;
+      voyage.currentDirection = current.direction;
+    }
+    const wind = {
+      direction: voyage.windDirection ?? 0,
+      speed: voyage.windSpeed ?? 0,
+    };
+    const current = {
+      direction: voyage.currentDirection ?? 0,
+      speed: voyage.currentSpeed ?? 0,
+    };
     const direction = voyage.status === 'outbound' ? 1 : -1;
     const headingLength = Math.hypot(dx, destination.y - origin.y) || 1;
     const heading = {
@@ -481,10 +501,6 @@ export const advanceTradeVoyages = () => {
     };
     const speedFactor = getSailingSpeedFactor(ship, wind, current, heading);
     voyage.speedFactor = speedFactor;
-    voyage.windSpeed = wind.speed;
-    voyage.windDirection = wind.direction;
-    voyage.currentSpeed = current.speed;
-    voyage.currentDirection = current.direction;
     voyage.elapsedDays += (20 / 1440) * speedFactor;
     if (voyage.elapsedDays < voyage.travelDays) return;
 
