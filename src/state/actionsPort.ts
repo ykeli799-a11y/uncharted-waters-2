@@ -450,21 +450,27 @@ export const sellTradeGood = (
   return true;
 };
 
+let lastTradeDispatchError = '';
+export const getLastTradeDispatchError = () => lastTradeDispatchError;
+
 export const dispatchTradeShip = (shipNumber: number, destinationPortId: string) => {
+  lastTradeDispatchError = '';
   const ship = state.fleets['1'].ships[shipNumber];
   const basePortId = state.tradeBasePortId || state.portId;
-  if (!ship || !basePortId || state.portId !== basePortId) return false;
-  if (state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber)) return false;
+  if (!ship) { lastTradeDispatchError = '找不到所選船隻。'; return false; }
+  if (!basePortId || state.portId !== basePortId) { lastTradeDispatchError = `出發港狀態不符（目前港口 ${state.portId ?? '無'}，根據地 ${basePortId ?? '無'}）。`; return false; }
+  if (state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber)) { lastTradeDispatchError = '這艘船已有進行中的航程。'; return false; }
   const goods = ship.cargo.filter((item) => item.type in tradeGoods);
-  if (!goods.length || destinationPortId === basePortId) return false;
+  if (!goods.length) { lastTradeDispatchError = '船上沒有可交易的商品。'; return false; }
+  if (destinationPortId === basePortId) { lastTradeDispatchError = '目的港不能與根據地相同。'; return false; }
 
   const from = getPortData(basePortId);
   const to = getPortData(destinationPortId);
-  if (from.isSupplyPort || to.isSupplyPort) return false;
+  if (from.isSupplyPort || to.isSupplyPort) { lastTradeDispatchError = '補給港不支援船隊貿易。'; return false; }
   const route = getTradeSeaRoute(basePortId, destinationPortId);
-  if (!route || route.length < 2) return false;
+  if (!route || route.length < 2) { lastTradeDispatchError = `航線計算失敗：${from.name} 到 ${to.name} 找不到連通的海路。`; return false; }
   const routeLength = getSeaRouteLength(route);
-  if (!Number.isFinite(routeLength) || routeLength <= 0) return false;
+  if (!Number.isFinite(routeLength) || routeLength <= 0) { lastTradeDispatchError = '航線長度無效，船隊未派出。'; return false; }
   const purchaseCost = goods.reduce((total, item) => {
     const id = item.type as TradeGoodId;
     return total + getMarketQuote(from.id, id).price * item.quantity;
