@@ -216,6 +216,10 @@ const state = {
 } as State;
 
 export const saveState = (): boolean => {
+  // Do not let the old page's pagehide/autosave handlers recreate a save
+  // after the player has requested a fresh game.
+  if (window.sessionStorage?.getItem('restartGame') === '1') return true;
+
   const snapshot: SavedState = {
     portId: state.portId,
     timePassed: state.timePassed,
