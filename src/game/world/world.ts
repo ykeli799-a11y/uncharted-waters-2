@@ -32,8 +32,6 @@ const createWorld = (canvasId = 'camera') => {
   const height = canvas.height / TILE_SIZE;
 
   const map = createMap([Math.ceil(width + 1), Math.ceil(height + 1)]);
-  let cachedRouteKey = '';
-  let cachedSeaRoute: ReturnType<typeof findSeaRoute> = undefined;
 
   const characters = createWorldCharacters(map);
 
