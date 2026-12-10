@@ -7,7 +7,7 @@ import state from '../../state/state';
 import type { Ship } from './fleets';
 import { hasOars } from './worldUtils';
 import { dock } from '../../state/actionsWorld';
-import { portAdjacentAt } from '../port/portUtils';
+import { isAdjacentToPort, portAdjacentAt } from '../port/portUtils';
 
 const FRAMES_PER_SHIP = 8;
 const SHIP_VARIANTS = 2;
@@ -33,8 +33,9 @@ const createWorldCharacters = (map: Map) => {
 
   const npcs: WorldNpc[] = [];
 
-  // A ship leaves port while still inside the port's docking radius.
-  // Require it to sail clear before accepting another dock command.
+  // A ship leaves port while still inside the departure port's docking radius.
+  // Only clear that port's lock; nearby ports must remain available for docking.
+  let departurePortId = portAdjacentAt(playerFleet.position);
   let canDock = false;
 
   for (let id = 2; id <= Object.keys(state.fleets).length; id += 1) {
@@ -60,10 +61,13 @@ const createWorldCharacters = (map: Map) => {
         canDock = true;
       }
 
-      // Unlock docking only after the fleet has moved outside every port's
-      // approach area. This prevents a stale/duplicate confirm event from
-      // immediately undoing Set Sail at the departure port.
-      if (!portAdjacentAt(playerPosition)) {
+      // Unlock after leaving the departure port, not after leaving every
+      // nearby port. Closely spaced ports (such as Seville and Ceuta) must
+      // still be reachable without sailing away from both harbors.
+      if (departurePortId && !isAdjacentToPort(playerPosition, departurePortId)) {
+        canDock = true;
+        departurePortId = null;
+      } else if (!departurePortId && !portAdjacentAt(playerPosition)) {
         canDock = true;
       }
 
