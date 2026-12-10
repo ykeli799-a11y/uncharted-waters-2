@@ -85,8 +85,8 @@ export const findSeaRoute = (
   rows: number,
   collisionAt: (position: Position) => boolean,
 ): Position[] | undefined => {
-  const fromCandidates = nearestWaterCandidates(start, rows, collisionAt);
-  const toCandidates = nearestWaterCandidates(end, rows, collisionAt);
+  const fromCandidates = nearestWaterCandidates(start, rows, collisionAt).slice(0, 64);
+  const toCandidates = nearestWaterCandidates(end, rows, collisionAt).slice(0, 64);
   if (!fromCandidates.length || !toCandidates.length) return undefined;
 
   const total = WORLD_MAP_COLUMNS * rows;
