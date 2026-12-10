@@ -519,7 +519,11 @@ export const advanceTradeVoyages = () => {
         luck: 0,
       },
     };
-    const shipSpeed = getShipSpeed(ship, captain, heading, wind);
+    const durabilityFactor = Math.max(
+      0.35,
+      Math.min(1, ship.durability / shipData[ship.id].durability),
+    );
+    const shipSpeed = getShipSpeed(ship, captain, heading, wind) * durabilityFactor;
     const currentFactor = currentAlongHeading(current.direction, heading, current.speed);
 
     // The game's 20-minute world tick moves this ship by its real sailing
