@@ -448,8 +448,7 @@ export const advanceTradeVoyages = () => {
     const outboundProgress = Math.max(0, Math.min(1, voyage.elapsedDays / voyage.travelDays));
     const routeProgress = voyage.status === 'outbound' ? outboundProgress : 1 - outboundProgress;
     const routeKey = `${voyage.originPortId}:${voyage.destinationPortId}`;
-    let seaRoute = tradeSeaRoutes.get(routeKey);
-    if (seaRoute === undefined) {
+    if (!tradeSeaRoutes.has(routeKey)) {
       tradeSeaMap = tradeSeaMap || createMap([0, 0]);
       seaRoute = findSeaRoute(
         origin,
@@ -459,6 +458,7 @@ export const advanceTradeVoyages = () => {
       );
       tradeSeaRoutes.set(routeKey, seaRoute);
     }
+    const seaRoute = tradeSeaRoutes.get(routeKey);
     const sailingRoute = seaRoute && voyage.status === 'returning'
       ? [...seaRoute].reverse()
       : seaRoute;
