@@ -1,14 +1,14 @@
-import { ReactNode } from 'react';
+import { ReactNode, useEffect } from 'react';
 
 import BuildingMenu from '../../common/BuildingMenu';
 import { setSail } from '../../../state/actionsWorld';
+import { autoSupplyFleetAtHome } from '../../../state/actionsPort';
 import BuildingWrapper from '../BuildingWrapper';
 import useBuilding from '../hooks/useBuilding';
 import {
   CharacterMessageBoxType,
   VendorMessageBoxType,
 } from '../../quest/getMessageBoxes';
-import HarborSupply from './HarborSupply';
 import {
   hasCrewAssigned,
   getPlayerFleet,
@@ -16,19 +16,23 @@ import {
 } from '../../../state/selectorsFleet';
 import HarborSummary from './HarborSummary';
 
-const harborOptions = ['Sail', 'Supply', 'Moor'] as const;
+const harborOptions = ['Fleet', 'Sail', 'Moor'] as const;
 type HarborOptions = (typeof harborOptions)[number];
 
 const harborDisabledOptions: HarborOptions[] = ['Moor'];
 
 const harborOptionLabels: Record<HarborOptions, string> = {
+  Fleet: '船隊狀況',
   Sail: '出港',
-  Supply: '補給',
   Moor: '停泊',
 };
 
 export default function Harbor() {
   const { selectOption, back, state } = useBuilding<HarborOptions>();
+
+  useEffect(() => {
+    autoSupplyFleetAtHome();
+  }, []);
 
   const { option } = state;
 
@@ -54,6 +58,10 @@ export default function Harbor() {
   let children: ReactNode;
 
   let dark = false;
+
+  if (option === 'Fleet') {
+    children = <HarborSummary />;
+  }
 
   if (option === 'Sail') {
     if (hasCrewAssigned()) {
@@ -91,11 +99,6 @@ export default function Harbor() {
     children = <HarborSummary />;
 
     dark = true;
-  }
-
-  if (option === 'Supply') {
-    vendorMessage = null;
-    children = <HarborSupply back={back} />;
   }
 
   return (
