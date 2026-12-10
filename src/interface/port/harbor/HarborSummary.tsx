@@ -2,6 +2,8 @@ import MessageBox from '../../common/MessageBox';
 import { getLoadPercent, getPlayerFleet } from '../../../state/selectorsFleet';
 import ProgressBar from '../../common/ProgressBar';
 import { provisions } from '../../../game/world/fleets';
+import { shipData } from '../../../data/shipData';
+import { getDaysProvisionsWillLast } from '../../../state/selectorsFleet';
 import { t } from '../../../i18n/zhHant';
 
 export default function HarborSummary() {
@@ -10,8 +12,9 @@ export default function HarborSummary() {
       <MessageBox>
         <div className="px-4 py-2">
           <div className="flex items-center">
-            <div className="w-64 text-green-600">{t('Ship')}</div>
-            <div className="w-36 text-purple-600 text-right pr-12">{t('Crew')}</div>
+            <div className="w-56 text-green-600">{t('Ship')}</div>
+            <div className="w-24 text-purple-600 text-right">{t('Crew')}</div>
+            <div className="w-24 text-orange-700 text-right">耐久度</div>
             <div className="w-24 text-[#d34100]">{t('Load')}</div>
             <div className="w-24 text-blue-600 text-right">{t('Water')}</div>
             <div className="w-24 text-blue-600 text-right">{t('Food')}</div>
@@ -25,10 +28,9 @@ export default function HarborSummary() {
                 className="flex items-center mt-2"
                 key={`${ship.id}-${ship.name}`}
               >
-                <div className="w-64 text-2xl">{t(ship.name)}</div>
-                <div className="w-36 text-2xl text-right pr-12">
-                  {ship.crew}
-                </div>
+                <div className="w-56 text-2xl">{t(ship.name)}</div>
+                <div className="w-24 text-2xl text-right">{ship.crew}/{shipData[ship.id].maximumCrew}</div>
+                <div className="w-24 text-2xl text-right">{ship.durability}/{shipData[ship.id].durability}</div>
                 <div className="w-24">
                   <ProgressBar percent={loadPercent} />
                 </div>
@@ -45,6 +47,10 @@ export default function HarborSummary() {
               </div>
             );
           })}
+          <div className="mt-3 border-t border-[#8a7048] pt-2 text-lg">
+            自動補給：船隻停靠根據地時，系統會自動補足最低船員及約 10 天份水糧（依船艙空間與金幣調整）。
+            <span className="ml-3">目前補給可維持：{getDaysProvisionsWillLast()} 天</span>
+          </div>
         </div>
       </MessageBox>
     </div>
