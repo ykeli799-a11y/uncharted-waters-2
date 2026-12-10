@@ -185,7 +185,6 @@ const loadSavedState = (): SavedState => {
 const savedState = loadSavedState();
 
 const state = {
-  portId: '1',
   timePassed: START_TIME_PASSED,
   fleets,
   dayAtSea: 0,
@@ -195,7 +194,6 @@ const state = {
   savings: 0,
   debt: 0,
   items: [],
-  tradeBasePortId: '1',
   tradeMapView: false,
   tradeVoyages: [],
   tradeReports: [],
