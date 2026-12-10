@@ -114,12 +114,21 @@ const createWorld = (canvasId = 'camera') => {
         const route = activeVoyage.status === 'outbound'
           ? cachedSeaRoute
           : [...cachedSeaRoute].reverse();
-        route.forEach((point, index) => {
-          const x = getFromToAccountingForWrapAround(camera.x, point.x) * TILE_SIZE;
-          const y = (point.y - camera.y) * TILE_SIZE;
-          if (index === 0) context.moveTo(x, y);
-          else context.lineTo(x, y);
-        });
+        for (let index = 1; index < route.length; index += 1) {
+          const from = route[index - 1];
+          const to = route[index];
+          const fromX = getFromToAccountingForWrapAround(camera.x, from.x);
+          const toX = getFromToAccountingForWrapAround(camera.x, to.x);
+          const fromY = from.y - camera.y;
+          const toY = to.y - camera.y;
+          const nearFrom =
+            Math.abs(fromX) <= width + 2 && Math.abs(fromY) <= height + 2;
+          const nearTo =
+            Math.abs(toX) <= width + 2 && Math.abs(toY) <= height + 2;
+          if (!nearFrom && !nearTo) continue;
+          context.moveTo(fromX * TILE_SIZE, fromY * TILE_SIZE);
+          context.lineTo(toX * TILE_SIZE, toY * TILE_SIZE);
+        }
         context.stroke();
         context.restore();
       }
