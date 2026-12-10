@@ -47,7 +47,7 @@ const nearestWater = (
   const originX = ((Math.round(position.x) % WORLD_MAP_COLUMNS) + WORLD_MAP_COLUMNS) % WORLD_MAP_COLUMNS;
   const originY = Math.round(position.y);
 
-  for (let radius = 0; radius <= 16; radius += 1) {
+  for (let radius = 0; radius <= 48; radius += 1) {
     for (let dy = -radius; dy <= radius; dy += 1) {
       for (let dx = -radius; dx <= radius; dx += 1) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) !== radius) continue;
@@ -108,7 +108,7 @@ export const findSeaRoute = (
   ];
   let visited = 0;
 
-  while (heap.length && visited < 500000) {
+  while (heap.length && visited < total) {
     const current = pop(heap)!;
     if (closed[current.index]) continue;
     closed[current.index] = 1;

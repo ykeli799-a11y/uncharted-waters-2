@@ -24,6 +24,7 @@ export default function TradeMarket() {
   const [quantity, setQuantity] = useState(1);
   const [destinationPortId, setDestinationPortId] = useState('2');
   const [tab, setTab] = useState<'buy' | 'dispatch' | 'reports'>('buy');
+  const [dispatchError, setDispatchError] = useState('');
   const fleet = getPlayerFleet();
   const selectedShip = fleet[shipNumber];
   const activeVoyage = state.tradeVoyages.find(
@@ -47,12 +48,17 @@ export default function TradeMarket() {
   };
 
   const dispatch = () => {
+    setDispatchError('');
     const dispatched = atDestination
       ? dispatchTradeReturn(shipNumber)
       : dispatchTradeShip(shipNumber, destinationPortId);
     if (dispatched) {
       setTab('dispatch');
       refresh();
+    } else {
+      setDispatchError(atDestination
+        ? '返航派遣失敗：請確認船上有返航商品，且船隻仍停泊在目的港。'
+        : '派遣失敗：請確認已裝載貿易商品、目的港不同於根據地，且船隻沒有其他航程。若仍失敗，可能是該港口目前找不到可通航路線。');
     }
   };
 
@@ -215,6 +221,7 @@ export default function TradeMarket() {
                         <div className="text-red-700 mt-2">此港口目前不開放船隊貿易。</div>
                       )}
                     </div>
+                    {dispatchError && <div role="alert" className="mb-2 border border-red-700 bg-red-100 p-2 text-red-800">{dispatchError}</div>}
                     <button
                       className={buttonClass}
                       disabled={atDestination
