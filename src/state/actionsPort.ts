@@ -450,13 +450,13 @@ export const advanceTradeVoyages = () => {
     const routeKey = `${voyage.originPortId}:${voyage.destinationPortId}`;
     if (!tradeSeaRoutes.has(routeKey)) {
       tradeSeaMap = tradeSeaMap || createMap([0, 0]);
-      seaRoute = findSeaRoute(
+      const foundRoute = findSeaRoute(
         origin,
         destination,
         tradeSeaMap.tilemapRows,
         tradeSeaMap.collisionAt,
       );
-      tradeSeaRoutes.set(routeKey, seaRoute);
+      tradeSeaRoutes.set(routeKey, foundRoute);
     }
     const seaRoute = tradeSeaRoutes.get(routeKey);
     const sailingRoute = seaRoute && voyage.status === 'returning'
