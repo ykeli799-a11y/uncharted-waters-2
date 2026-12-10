@@ -10,7 +10,7 @@ import { getAvailableSpace, getPlayerFleet, getPlayerFleetShip } from './selecto
 import getSailor from '../data/sailorData';
 import { itemData, ItemId } from '../data/itemData';
 import { TradeGoodId, tradeGoods } from '../data/tradeGoods';
-import { buyFromMarket, getMarketQuote, sellToMarket } from './tradeMarket';
+import { buyMarketBatch, getMarketQuote, sellToMarket } from './tradeMarket';
 import { getPortData } from '../game/port/portUtils';
 import type { TradeVoyage, TradeReport } from './state';
 
@@ -19,6 +19,8 @@ import { getCurrent, getIsSummer, getSeaArea, getWind } from '../game/world/wind
 import getShipSpeed from '../game/world/shipSpeed';
 import createMap from '../map';
 import { findSeaRoute, getPositionAtSeaRouteDistance, getSeaRouteHeading, getSeaRouteLength } from '../game/world/seaRoute';
+
+export const TRADE_HOME_PORT_ID = '1'; // Lisbon is the fixed home base for the trading simulation.
 
 let tradeSeaMap: ReturnType<typeof createMap> | undefined;
 const tradeSeaRoutes = new Map<string, ReturnType<typeof findSeaRoute>>();
@@ -385,7 +387,7 @@ export const autoSupplyShip = (shipNumber: number, allowReturning = false) => {
 };
 
 export const autoSupplyFleetAtHome = () => {
-  if (state.portId !== (state.tradeBasePortId || '1')) return;
+  if (state.portId !== TRADE_HOME_PORT_ID) return;
   getPlayerFleet().forEach((_, index) => autoSupplyShip(index));
   updateGeneral();
 };
@@ -404,13 +406,15 @@ export const buyTradeGood = (
   const port = getPortData(
     activeVoyage?.status === 'atDestination'
       ? activeVoyage.destinationPortId
-      : state.portId || state.tradeBasePortId || '1',
+      : TRADE_HOME_PORT_ID,
   );
   if (port.isSupplyPort) return false;
-  const quote = getMarketQuote(port.id, goodId);
-  const total = quote.price * quantity;
-  if (!quote.available || quantity > quote.stock || quantity > availableSpace || total > state.gold) return false;
-  if (!buyFromMarket(port.id, goodId, quantity)) return false;
+  if (quantity > availableSpace) return false;
+  // The market locks one quoted unit price for the complete batch. Stock and
+  // the next market price change only once, after this transaction succeeds.
+  const purchase = buyMarketBatch(port.id, goodId, quantity, state.gold);
+  if (!purchase) return false;
+  const total = purchase.total;
 
   const existing = ship.cargo.find((item) => item.type === goodId);
   if (existing) {
@@ -437,7 +441,7 @@ export const sellTradeGood = (
   const cargo = ship.cargo.find((item) => item.type === goodId);
   if (!cargo || cargo.quantity < quantity) return false;
 
-  const port = getPortData(state.portId || state.tradeBasePortId || '1');
+  const port = getPortData(TRADE_HOME_PORT_ID);
   if (port.isSupplyPort) return false;
   const revenue = getMarketQuote(port.id, goodId, true).price * quantity;
   sellToMarket(port.id, goodId, quantity);
@@ -456,7 +460,7 @@ export const getLastTradeDispatchError = () => lastTradeDispatchError;
 export const dispatchTradeShip = (shipNumber: number, destinationPortId: string) => {
   lastTradeDispatchError = '';
   const ship = state.fleets['1'].ships[shipNumber];
-  const basePortId = state.tradeBasePortId || state.portId;
+  const basePortId = TRADE_HOME_PORT_ID;
   if (!ship) { lastTradeDispatchError = '找不到所選船隻。'; return false; }
   if (!basePortId || state.portId !== basePortId) { lastTradeDispatchError = `出發港狀態不符（目前港口 ${state.portId ?? '無'}，根據地 ${basePortId ?? '無'}）。`; return false; }
   if (state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber)) { lastTradeDispatchError = '這艘船已有進行中的航程。'; return false; }
@@ -513,9 +517,13 @@ export const dispatchTradeReturn = (shipNumber: number) => {
   const ship = state.fleets['1'].ships[shipNumber];
   if (!ship?.cargo.some((item) => item.type in tradeGoods)) return false;
 
-  const route = getTradeSeaRoute(voyage.originPortId, voyage.destinationPortId);
+  const homePortId = TRADE_HOME_PORT_ID;
+  const route = getTradeSeaRoute(homePortId, voyage.destinationPortId);
   if (!route || route.length < 2) return false;
 
+  // Return voyages always end at Lisbon, even when resuming an older save
+  // whose previous base-port setting pointed at Seville.
+  voyage.originPortId = homePortId;
   voyage.status = 'returning';
   voyage.elapsedDays = 0;
   voyage.distanceTravelled = 0;
@@ -637,7 +645,7 @@ export const advanceTradeVoyages = () => {
       voyage.weatherArea = undefined;
       // Keep the protagonist at the home base, but open the destination's
       // market for loading the ship's second cargo before the return leg.
-      state.portId = voyage.originPortId;
+      state.portId = TRADE_HOME_PORT_ID;
       state.buildingId = '1';
       interfaceNeedsUpdate = true;
     } else {
