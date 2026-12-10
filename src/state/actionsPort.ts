@@ -409,8 +409,10 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string)
     revenue: 0,
   };
   state.tradeVoyages.push(voyage);
+  // Keep the player docked at the home port. The voyage is shown in a
+  // separate inset map instead of replacing the main port scene.
   state.tradeMapView = true;
-  state.portId = null;
+  state.portId = basePortId;
   state.buildingId = null;
   updateGeneral();
   return true;
