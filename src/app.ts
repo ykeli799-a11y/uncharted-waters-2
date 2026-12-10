@@ -1,6 +1,7 @@
 import Assets from './assets';
 import { SAVED_STATE_KEY } from './constants';
 import Input from './input';
+import PercentNextMove from './percentNextMove';
 import renderInterface from './interface/Interface';
 import createWorld from './game/world/world';
 import createPort from './game/port/port';
@@ -40,17 +41,15 @@ const start = async () => {
 
   const voyageWorlds = new Map<number, VoyageWorld>();
 
-  // Trade ships must keep sailing while the protagonist stays in the harbor.
-  // Run simulation ticks independently from canvas creation, port animation,
-  // and React building screens so opening a building never starts the clock.
-  window.setInterval(() => {
-    if (state.portId !== null && state.tradeVoyages.length > 0) {
-      worldTimeTick();
-    }
-  }, 67);
-
   const loop = () => {
     if (state.portId !== null) {
+      // Use the exact same frame clock as open-sea sailing. One world tick
+      // occurs whenever the 67ms movement interval completes, regardless of
+      // whether the player is in the harbor, inside a building, or at sea.
+      PercentNextMove.update();
+      if (PercentNextMove.get() === 0 && state.tradeVoyages.length > 0) {
+        worldTimeTick();
+      }
       if (!state.port) {
         state.port = createPort(state.portId);
       }
