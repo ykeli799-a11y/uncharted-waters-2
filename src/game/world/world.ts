@@ -23,7 +23,7 @@ const compassArrows = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
 const getTradeShipPosition = (voyage: TradeVoyage, route: ReturnType<typeof findSeaRoute>) =>
   voyage.position || route?.[0];
 
-const createWorld = (canvasId = 'camera') => {
+const createWorld = (canvasId = 'camera', tradeShipNumber?: number) => {
   const canvas = document.getElementById(canvasId) as HTMLCanvasElement;
   if (!canvas) throw Error(`World canvas not found: ${canvasId}`);
   const context = canvas.getContext('2d', { alpha: false })!;
@@ -60,7 +60,8 @@ const createWorld = (canvasId = 'camera') => {
     draw: () => {
       const player = characters.player();
       const voyages = state.tradeVoyages.filter((voyage) =>
-        Boolean(state.fleets['1'].ships[voyage.shipNumber]),
+        Boolean(state.fleets['1'].ships[voyage.shipNumber]) &&
+        (tradeShipNumber === undefined || voyage.shipNumber === tradeShipNumber),
       );
       const firstVoyage = voyages[0];
       const firstRoute = firstVoyage
@@ -87,9 +88,11 @@ const createWorld = (canvasId = 'camera') => {
 
       drawCamera(context, { ...camera, width, height }, map, getTimeOfDay());
 
-      characters.npcs().forEach((npc) => {
-        drawCharacter(context, Assets.images('worldShips'), npc, camera, PercentNextMove.get());
-      });
+      if (tradeShipNumber === undefined) {
+        characters.npcs().forEach((npc) => {
+          drawCharacter(context, Assets.images('worldShips'), npc, camera, PercentNextMove.get());
+        });
+      }
 
       // Draw every dispatched ship, not only tradeVoyages[0].
       voyages.forEach((voyage, index) => {
@@ -167,7 +170,9 @@ const createWorld = (canvasId = 'camera') => {
         context.restore();
       });
 
-      drawCharacter(context, Assets.images('worldShips'), player, camera, PercentNextMove.get());
+      if (tradeShipNumber === undefined) {
+        drawCharacter(context, Assets.images('worldShips'), player, camera, PercentNextMove.get());
+      }
     },
     characters: () => characters,
   };
