@@ -7,7 +7,7 @@ import createPort from './game/port/port';
 
 import state, { saveState } from './state/state';
 import { updateGeneral } from './state/actionsPort';
-import { setDockedFleetPositions } from './state/actionsWorld';
+import { setDockedFleetPositions, worldTimeTick } from './state/actionsWorld';
 
 type VoyageWorld = ReturnType<typeof createWorld>;
 
@@ -40,6 +40,15 @@ const start = async () => {
 
   const voyageWorlds = new Map<number, VoyageWorld>();
 
+  // Trade ships must keep sailing while the protagonist stays in the harbor.
+  // Run simulation ticks independently from canvas creation, port animation,
+  // and React building screens so opening a building never starts the clock.
+  window.setInterval(() => {
+    if (state.portId !== null && state.tradeVoyages.length > 0) {
+      worldTimeTick();
+    }
+  }, 67);
+
   const loop = () => {
     if (state.portId !== null) {
       if (!state.port) {
@@ -68,11 +77,7 @@ const start = async () => {
       for (const shipNumber of voyageWorlds.keys()) {
         if (!activeShipNumbers.includes(shipNumber)) voyageWorlds.delete(shipNumber);
       }
-      const voyageWorldList = [...voyageWorlds.values()];
-      if (voyageWorldList.length) {
-        voyageWorldList[0].updateVoyagesOnly();
-        voyageWorldList.forEach((voyageWorld) => voyageWorld.draw());
-      }
+      voyageWorlds.forEach((voyageWorld) => voyageWorld.draw());
     } else {
       if (!state.world) {
         state.world = createWorld();
