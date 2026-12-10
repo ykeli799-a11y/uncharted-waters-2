@@ -10,7 +10,7 @@ import { getAvailableSpace, getPlayerFleet, getPlayerFleetShip } from './selecto
 import getSailor from '../data/sailorData';
 import { itemData, ItemId } from '../data/itemData';
 import { TradeGoodId, tradeGoods } from '../data/tradeGoods';
-import { buyMarketBatch, getMarketQuote, sellToMarket } from './tradeMarket';
+import { buyMarketBatch, clearMarketPriceSession, getMarketQuote, sellToMarket } from './tradeMarket';
 import { getPortData } from '../game/port/portUtils';
 import type { TradeVoyage, TradeReport } from './state';
 
@@ -500,6 +500,9 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string)
     currentDirection: 0,
   };
   state.tradeVoyages.push(voyage);
+  // The purchase session ends when this ship leaves; the next visit gets a
+  // fresh quote based on the updated port inventory.
+  clearMarketPriceSession(basePortId);
   // Keep the player docked at the home port. The voyage is shown in a
   // separate inset map instead of replacing the main port scene.
   state.tradeMapView = true;
@@ -520,6 +523,8 @@ export const dispatchTradeReturn = (shipNumber: number) => {
   const homePortId = TRADE_HOME_PORT_ID;
   const route = getTradeSeaRoute(homePortId, voyage.destinationPortId);
   if (!route || route.length < 2) return false;
+
+  clearMarketPriceSession(voyage.destinationPortId);
 
   // Return voyages always end at Lisbon, even when resuming an older save
   // whose previous base-port setting pointed at Seville.
@@ -608,7 +613,11 @@ export const advanceTradeVoyages = () => {
       0.35,
       Math.min(1, ship.durability / shipData[ship.id].durability),
     );
-    const shipSpeed = getShipSpeed(ship, captain, heading, wind) * durabilityFactor;
+    const ownShipSpeed = getShipSpeed(ship, captain, heading, wind) * durabilityFactor;
+
+    // Every dispatched ship sails independently using its own hull,
+    // captain, durability, wind and current. No flagship speed cap applies.
+    const shipSpeed = ownShipSpeed;
     const currentFactor = currentAlongHeading(current.direction, heading, current.speed);
 
     // The game's 20-minute world tick moves this ship by its real sailing

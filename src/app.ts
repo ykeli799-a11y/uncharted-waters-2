@@ -1,13 +1,14 @@
 import Assets from './assets';
 import { SAVED_STATE_KEY } from './constants';
 import Input from './input';
+import PercentNextMove from './percentNextMove';
 import renderInterface from './interface/Interface';
 import createWorld from './game/world/world';
 import createPort from './game/port/port';
 
 import state, { saveState } from './state/state';
 import { updateGeneral } from './state/actionsPort';
-import { setDockedFleetPositions } from './state/actionsWorld';
+import { setDockedFleetPositions, worldTimeTick } from './state/actionsWorld';
 
 type VoyageWorld = ReturnType<typeof createWorld>;
 
@@ -42,6 +43,13 @@ const start = async () => {
 
   const loop = () => {
     if (state.portId !== null) {
+      // Use the exact same frame clock as open-sea sailing. One world tick
+      // occurs whenever the 67ms movement interval completes, regardless of
+      // whether the player is in the harbor, inside a building, or at sea.
+      PercentNextMove.update();
+      if (PercentNextMove.get() === 0 && state.tradeVoyages.length > 0) {
+        worldTimeTick();
+      }
       if (!state.port) {
         state.port = createPort(state.portId);
       }
@@ -68,11 +76,7 @@ const start = async () => {
       for (const shipNumber of voyageWorlds.keys()) {
         if (!activeShipNumbers.includes(shipNumber)) voyageWorlds.delete(shipNumber);
       }
-      const voyageWorldList = [...voyageWorlds.values()];
-      if (voyageWorldList.length) {
-        voyageWorldList[0].updateVoyagesOnly();
-        voyageWorldList.forEach((voyageWorld) => voyageWorld.draw());
-      }
+      voyageWorlds.forEach((voyageWorld) => voyageWorld.draw());
     } else {
       if (!state.world) {
         state.world = createWorld();

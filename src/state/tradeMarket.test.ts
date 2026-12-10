@@ -24,19 +24,23 @@ describe('port-specific trade markets', () => {
 
   test('buying reduces local stock and changes the local quote', async () => {
     const { default: state } = await import('./state');
-    const { getMarketQuote, buyFromMarket } = await import('./tradeMarket');
+    const { getMarketQuote, buyFromMarket, clearMarketPriceSession } = await import('./tradeMarket');
 
     const before = getMarketQuote('1', 'wine');
     expect(buyFromMarket('1', 'wine', 1)).toBe(true);
-    const after = getMarketQuote('1', 'wine');
+    const duringSession = getMarketQuote('1', 'wine');
 
-    expect(after.stock).toBe(before.stock - 1);
-    expect(after.price).toBeGreaterThanOrEqual(before.price);
-    expect(state.tradeMarketStocks['1'].wine.stock).toBe(after.stock);
+    expect(duringSession.stock).toBe(before.stock - 1);
+    expect(duringSession.price).toBe(before.price);
+    expect(state.tradeMarketStocks['1'].wine.stock).toBe(duringSession.stock);
+
+    clearMarketPriceSession('1');
+    const afterSession = getMarketQuote('1', 'wine');
+    expect(afterSession.price).toBeGreaterThanOrEqual(before.price);
   });
 
   test('bulk purchase applies one aggregate stock adjustment after one quoted price', async () => {
-    const { getMarketQuote, buyMarketBatch } = await import('./tradeMarket');
+    const { getMarketQuote, buyMarketBatch, clearMarketPriceSession } = await import('./tradeMarket');
 
     const quantity = 20;
     const before = getMarketQuote('1', 'wine');
@@ -51,10 +55,14 @@ describe('port-specific trade markets', () => {
       quantity,
       total: lockedTotal,
     });
-    const after = getMarketQuote('1', 'wine');
+    const duringSession = getMarketQuote('1', 'wine');
 
-    expect(after.stock).toBe(before.stock - quantity);
-    expect(after.price).toBeGreaterThanOrEqual(before.price);
+    expect(duringSession.stock).toBe(before.stock - quantity);
+    expect(duringSession.price).toBe(lockedUnitPrice);
+
+    clearMarketPriceSession('1');
+    const afterSession = getMarketQuote('1', 'wine');
+    expect(afterSession.price).toBeGreaterThanOrEqual(before.price);
   });
 
   test('selling adds stock back to that port', async () => {
