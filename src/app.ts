@@ -48,7 +48,10 @@ const start = async () => {
       }
 
       // Keep trade simulation running while the protagonist remains at port.
-      const voyageCanvas = document.getElementById('voyage-camera') as HTMLCanvasElement | null;\n      if (voyageCanvas) voyageCanvas.style.display = state.tradeVoyages.length ? 'block' : 'none';\n\n      if (state.tradeVoyages.length) {
+      const voyageCanvas = document.getElementById('voyage-camera') as HTMLCanvasElement | null;
+      if (voyageCanvas) voyageCanvas.style.display = state.tradeVoyages.length ? 'block' : 'none';
+
+      if (state.tradeVoyages.length) {
         if (!state.world) {
           state.world = createWorld('voyage-camera');
         }
