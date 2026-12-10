@@ -1,0 +1,54 @@
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+
+beforeEach(() => {
+  vi.resetModules();
+  vi.stubGlobal('window', { localStorage: { getItem: () => null, setItem: () => {} } });
+});
+
+describe('port-specific trade markets', () => {
+  test('assigns regional specialties and keeps each port inventory separate', async () => {
+    const { default: state } = await import('./state');
+    const { getMarketQuote } = await import('./tradeMarket');
+
+    const lisbonWine = getMarketQuote('1', 'wine');
+    const veniceWine = getMarketQuote('14', 'wine');
+    const farEastSilk = getMarketQuote('95', 'silk');
+
+    expect(lisbonWine.specialty).toBe(true);
+    expect(farEastSilk.specialty).toBe(true);
+    expect(state.tradeMarketStocks['1']).toBeDefined();
+    expect(state.tradeMarketStocks['14']).toBeDefined();
+    expect(state.tradeMarketStocks['1']).not.toBe(state.tradeMarketStocks['14']);
+  });
+
+  test('buying reduces local stock and changes the local quote', async () => {
+    const { default: state } = await import('./state');
+    const { getMarketQuote, buyFromMarket } = await import('./tradeMarket');
+
+    const before = getMarketQuote('1', 'wine');
+    expect(buyFromMarket('1', 'wine', 1)).toBe(true);
+    const after = getMarketQuote('1', 'wine');
+
+    expect(after.stock).toBe(before.stock - 1);
+    expect(after.price).toBeGreaterThanOrEqual(before.price);
+    expect(state.tradeMarketStocks['1'].wine.stock).toBe(after.stock);
+  });
+
+  test('selling adds stock back to that port', async () => {
+    const { getMarketQuote, sellToMarket } = await import('./tradeMarket');
+    const before = getMarketQuote('1', 'wine');
+    sellToMarket('1', 'wine', 7);
+    const after = getMarketQuote('1', 'wine');
+    expect(after.stock).toBe(before.stock + 7);
+  });
+
+  test('daily market update replenishes specialty stock', async () => {
+    const { default: state } = await import('./state');
+    const { getMarketQuote, advanceTradeMarketDay } = await import('./tradeMarket');
+    const before = getMarketQuote('1', 'wine').stock;
+    state.timePassed += 1440;
+    advanceTradeMarketDay();
+    const after = getMarketQuote('1', 'wine').stock;
+    expect(after).toBeGreaterThanOrEqual(before + 4);
+  });
+});
