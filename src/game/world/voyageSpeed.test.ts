@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Ship } from './fleets';
 import type { Sailor } from '../../data/sailorData';
 
-const getShipSpeedMock = vi.fn();
+const { getShipSpeedMock } = vi.hoisted(() => ({ getShipSpeedMock: vi.fn() }));
 vi.mock('./shipSpeed', () => ({
   default: (...args: unknown[]) => getShipSpeedMock(...args),
 }));
