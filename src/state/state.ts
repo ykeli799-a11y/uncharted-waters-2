@@ -103,7 +103,58 @@ const loadSavedState = (): SavedState => {
     if (!raw) return {};
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
-    return parsed as SavedState;
+
+    const candidate = parsed as SavedState;
+    const savedFleets =
+      candidate.fleets && typeof candidate.fleets === 'object'
+        ? candidate.fleets
+        : {};
+    const savedPlayerFleet = savedFleets['1'];
+    const savedPosition = savedPlayerFleet?.position;
+    const validPosition =
+      savedPosition &&
+      Number.isFinite(savedPosition.x) &&
+      Number.isFinite(savedPosition.y)
+        ? savedPosition
+        : undefined;
+
+    // A partially written or older save must never prevent the game from booting.
+    return {
+      ...candidate,
+      fleets: {
+        ...fleets,
+        ...savedFleets,
+        '1': {
+          position: validPosition,
+          ships: Array.isArray(savedPlayerFleet?.ships)
+            ? savedPlayerFleet.ships
+            : [],
+        },
+      },
+      quests: Array.isArray(candidate.quests) ? candidate.quests : [],
+      usedShipsAtPort:
+        candidate.usedShipsAtPort &&
+        typeof candidate.usedShipsAtPort === 'object'
+          ? candidate.usedShipsAtPort
+          : {},
+      items: Array.isArray(candidate.items) ? candidate.items : [],
+      mates: Array.isArray(candidate.mates) ? candidate.mates : [],
+      tradeVoyages: Array.isArray(candidate.tradeVoyages)
+        ? candidate.tradeVoyages.filter(
+            (voyage) =>
+              voyage &&
+              typeof voyage === 'object' &&
+              Number.isFinite(voyage.shipNumber) &&
+              typeof voyage.destinationPortId === 'string' &&
+              Number.isFinite(voyage.elapsedDays) &&
+              Number.isFinite(voyage.travelDays) &&
+              voyage.travelDays > 0,
+          )
+        : [],
+      tradeReports: Array.isArray(candidate.tradeReports)
+        ? candidate.tradeReports
+        : [],
+    };
   } catch {
     return {};
   }
