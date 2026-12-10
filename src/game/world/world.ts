@@ -15,7 +15,7 @@ import state from '../../state/state';
 import type { TradeVoyage } from '../../state/state';
 import { getPortData } from '../port/portUtils';
 import { t } from '../../i18n/zhHant';
-import { findSeaRoute } from './seaRoute';
+import { findSeaRoute, getSeaRouteHeading } from './seaRoute';
 import { shipData } from '../../data/shipData';
 
 const compassArrows = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
@@ -133,9 +133,17 @@ const createWorld = (canvasId = 'camera') => {
       }
 
       if (activeVoyage && tradeShip && tradePosition) {
+        const activeRoute = activeVoyage.status === 'outbound'
+          ? cachedSeaRoute!
+          : [...cachedSeaRoute!].reverse();
+        const heading = getSeaRouteHeading(
+          activeRoute,
+          activeVoyage.distanceTravelled ?? 0,
+        );
+        const frameOffsets = [0, 2, 2, 2, 4, 6, 6, 6];
         const tradeCharacter = {
           position: () => tradePosition,
-          frame: () => getStartFrame(tradeShip, true),
+          frame: () => getStartFrame(tradeShip, true) + frameOffsets[heading],
           width: 2,
           height: 2,
         };
