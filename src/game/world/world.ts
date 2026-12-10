@@ -195,9 +195,6 @@ const createWorld = (canvasId = 'camera') => {
           screenY - 7,
           200,
         );
-        context.strokeStyle = '#ffe08a';
-        context.lineWidth = 2;
-        context.strokeRect(screenX - 4, screenY - 4, 72, 72);
         context.restore();
       }
 
