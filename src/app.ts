@@ -1,4 +1,5 @@
 import Assets from './assets';
+import { SAVED_STATE_KEY } from './constants';
 import Input from './input';
 import renderInterface from './interface/Interface';
 import createWorld from './game/world/world';
@@ -11,7 +12,7 @@ import { setDockedFleetPositions } from './state/actionsWorld';
 const start = async () => {
   // Complete a pending restart before any initialization or autosave can run.
   if (window.sessionStorage.getItem('restartGame') === '1') {
-    window.localStorage.removeItem('savedState');
+    window.localStorage.removeItem(SAVED_STATE_KEY);
     window.sessionStorage.removeItem('restartGame');
   }
 
