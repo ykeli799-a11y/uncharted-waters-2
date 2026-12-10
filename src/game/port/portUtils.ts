@@ -49,29 +49,30 @@ export const getPortData = (id: string): PortData => {
 
 let portCoordinates: Position[];
 
-export const portAdjacentAt = ({ x, y }: Position) => {
+const getPortCoordinates = () => {
   if (!portCoordinates) {
     portCoordinates = regularPorts
       .map(({ position }) => position)
       .concat(supplyPorts.map(({ position }) => position));
   }
+  return portCoordinates;
+};
 
-  const i = portCoordinates.findIndex((portCoordinate) => {
-    const deltaX = Math.abs(portCoordinate.x - x);
-    const deltaY = Math.abs(portCoordinate.y - y);
+export const isAdjacentToPort = ({ x, y }: Position, portId: string) => {
+  const portCoordinate = getPortCoordinates()[Number(portId) - 1];
+  if (!portCoordinate) return false;
 
-    if (deltaX > 2 || deltaY > 2) {
-      return false;
-    }
+  const deltaX = Math.abs(portCoordinate.x - x);
+  const deltaY = Math.abs(portCoordinate.y - y);
+  return deltaX <= 2 && deltaY <= 2 && deltaX + deltaY <= 3;
+};
 
-    return deltaX + deltaY <= 3;
-  });
+export const portAdjacentAt = (position: Position) => {
+  const i = getPortCoordinates().findIndex((portCoordinate) =>
+    isAdjacentToPort(position, String(getPortCoordinates().indexOf(portCoordinate) + 1)),
+  );
 
-  if (i === -1) {
-    return null;
-  }
-
-  return String(i + 1);
+  return i === -1 ? null : String(i + 1);
 };
 
 export const getRegionOrIfSupplyPort = (portId: string) => {
