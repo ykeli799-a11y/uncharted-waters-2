@@ -15,6 +15,11 @@ import { getFromToAccountingForWrapAround } from '../game/world/sharedUtils';
 import { START_DATE } from '../constants';
 import { getCurrent, getIsSummer, getSeaArea, getWind } from '../game/world/windCurrent';
 import { getSailingSpeedFactor } from '../game/world/voyagePhysics';
+import createMap from '../map';
+import { findSeaRoute, getPositionAlongSeaRoute } from '../game/world/seaRoute';
+
+let tradeSeaMap: ReturnType<typeof createMap> | undefined;
+const tradeSeaRoutes = new Map<string, ReturnType<typeof findSeaRoute>>();
 
 export const updateGeneral = () => {
   updateInterface.general({
@@ -442,11 +447,28 @@ export const advanceTradeVoyages = () => {
     const destination = getPortData(voyage.destinationPortId).position;
     const outboundProgress = Math.max(0, Math.min(1, voyage.elapsedDays / voyage.travelDays));
     const routeProgress = voyage.status === 'outbound' ? outboundProgress : 1 - outboundProgress;
+    const routeKey = `${voyage.originPortId}:${voyage.destinationPortId}`;
+    let seaRoute = tradeSeaRoutes.get(routeKey);
+    if (seaRoute === undefined) {
+      tradeSeaMap = tradeSeaMap || createMap([0, 0]);
+      seaRoute = findSeaRoute(
+        origin,
+        destination,
+        tradeSeaMap.tilemapRows,
+        tradeSeaMap.collisionAt,
+      );
+      tradeSeaRoutes.set(routeKey, seaRoute);
+    }
+    const sailingRoute = seaRoute && voyage.status === 'returning'
+      ? [...seaRoute].reverse()
+      : seaRoute;
+    const samplePosition = sailingRoute
+      ? getPositionAlongSeaRoute(sailingRoute, outboundProgress)
+      : {
+          x: origin.x + getFromToAccountingForWrapAround(origin.x, destination.x) * routeProgress,
+          y: origin.y + (destination.y - origin.y) * routeProgress,
+        };
     const dx = getFromToAccountingForWrapAround(origin.x, destination.x);
-    const samplePosition = {
-      x: ((origin.x + dx * routeProgress) % 2160 + 2160) % 2160,
-      y: origin.y + (destination.y - origin.y) * routeProgress,
-    };
     const seaArea = getSeaArea(samplePosition);
     const summer = getIsSummer(START_DATE, state.timePassed);
     const wind = getWind(seaArea, summer);
