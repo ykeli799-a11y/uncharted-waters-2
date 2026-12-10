@@ -1,0 +1,127 @@
+import state from './state';
+import { getTradePrice, tradeGoods, TradeGoodId } from '../data/tradeGoods';
+import { getPortData } from '../game/port/portUtils';
+
+export interface MarketQuote {
+  price: number;
+  stock: number;
+  capacity: number;
+  specialty: boolean;
+  available: boolean;
+}
+
+const marketSpecialties: Record<string, TradeGoodId[]> = {
+  '1': ['wine', 'cloth'], '2': ['grain', 'cloth'], '3': ['wine', 'salt'],
+  '4': ['salt', 'spices'], '5': ['cloth', 'spices'], '6': ['salt', 'spices'],
+  '7': ['grain', 'spices'], '8': ['grain', 'spices'], '9': ['spices', 'salt'],
+  '10': ['spices', 'cloth'], '11': ['cloth', 'spices'], '12': ['spices', 'tea'],
+  '13': ['silk', 'porcelain', 'tea'],
+};
+const portSpecialties: Record<string, TradeGoodId[]> = {
+  '1': ['wine', 'salt'],
+  '2': ['wine'],
+  '3': ['cloth', 'spices'],
+  '8': ['wine', 'salt'],
+  '9': ['cloth'],
+  '14': ['silk', 'spices'],
+  '19': ['grain', 'cloth'],
+  '30': ['cloth'],
+  '34': ['cloth', 'grain'],
+  '58': ['wine'],
+  '84': ['tea', 'spices'],
+  '87': ['spices'],
+  '95': ['silk', 'porcelain'],
+  '96': ['silk', 'porcelain', 'tea'],
+  '100': ['porcelain', 'tea'],
+};
+const industrySpecialties: Record<string, TradeGoodId[]> = {
+  '1': ['wine', 'cloth'], '2': ['grain', 'cloth'], '3': ['cloth', 'silk'],
+  '4': ['wine', 'salt'], '5': ['wine', 'cloth'], '6': ['salt', 'spices'],
+  '7': ['spices', 'tea'], '8': ['grain', 'spices'], '9': ['silk', 'porcelain'],
+  '10': ['silk', 'porcelain'], '11': ['grain', 'spices'],
+};
+
+const hash = (value: string): number => {
+  let result = 2166136261;
+  for (let index = 0; index < value.length; index += 1) {
+    result ^= value.charCodeAt(index);
+    result = Math.imul(result, 16777619);
+  }
+  return result >>> 0;
+};
+
+const createPortMarket = (portId: string) => {
+  const port = getPortData(portId);
+  const marketId = port.isSupplyPort ? '1' : port.marketId;
+  const industryId = port.isSupplyPort ? '1' : port.industryId;
+  const specialties = new Set<TradeGoodId>([
+    ...(marketSpecialties[marketId] || []),
+    ...(industrySpecialties[industryId] || []),
+    ...(portSpecialties[portId] || []),
+  ]);
+  const entries: Record<string, { stock: number; capacity: number; specialty: boolean }> = {};
+  (Object.keys(tradeGoods) as TradeGoodId[]).forEach((goodId) => {
+    const seed = hash(`${portId}:${goodId}`);
+    const specialty = specialties.has(goodId);
+    const capacity = specialty ? 180 + seed % 81 : 90 + seed % 61;
+    const stock = !specialty && seed % 9 === 0
+      ? 0
+      : specialty
+        ? Math.floor(capacity * (0.68 + (seed % 25) / 100))
+        : 12 + seed % 42;
+    entries[goodId] = { stock, capacity, specialty };
+  });
+  state.tradeMarketStocks[portId] = entries;
+  return entries;
+};
+
+const getPortMarket = (portId: string) =>
+  state.tradeMarketStocks[portId] || createPortMarket(portId);
+
+export const getMarketQuote = (portId: string, goodId: TradeGoodId, selling = false): MarketQuote => {
+  const port = getPortData(portId);
+  const entry = getPortMarket(portId)[goodId];
+  const stockRatio = Math.min(1.5, entry.stock / Math.max(1, entry.capacity));
+  const scarcityFactor = Math.max(0.62, Math.min(2.15, 1.82 - stockRatio * 1.18));
+  const day = Math.floor(state.timePassed / 1440);
+  const wave = 1 + Math.sin((day + hash(`${portId}:${goodId}`) % 31) * 0.47) * 0.09;
+  const base = port.isSupplyPort
+    ? tradeGoods[goodId].basePrice
+    : getTradePrice(goodId, port.marketId, port.economy, false);
+  const buyPrice = Math.max(1, Math.round(base * scarcityFactor * wave));
+  return {
+    price: selling ? Math.max(1, Math.round(buyPrice * 0.72)) : buyPrice,
+    stock: entry.stock,
+    capacity: entry.capacity,
+    specialty: entry.specialty,
+    available: entry.stock > 0,
+  };
+};
+
+export const buyFromMarket = (portId: string, goodId: TradeGoodId, quantity: number): boolean => {
+  const entry = getPortMarket(portId)[goodId];
+  if (!Number.isInteger(quantity) || quantity <= 0 || entry.stock < quantity) return false;
+  entry.stock -= quantity;
+  return true;
+};
+
+export const sellToMarket = (portId: string, goodId: TradeGoodId, quantity: number): void => {
+  if (!Number.isFinite(quantity) || quantity <= 0) return;
+  const entry = getPortMarket(portId)[goodId];
+  entry.stock = Math.min(Math.floor(entry.capacity * 1.5), entry.stock + quantity);
+};
+
+export const advanceTradeMarketDay = (): void => {
+  Object.entries(state.tradeMarketStocks).forEach(([portId, entries]) => {
+    const port = getPortData(portId);
+    if (port.isSupplyPort) return;
+    (Object.keys(tradeGoods) as TradeGoodId[]).forEach((goodId) => {
+      const entry = entries[goodId];
+      if (!entry) return;
+      const restock = entry.specialty ? 9 : 2;
+      const day = Math.floor(state.timePassed / 1440);
+      const demand = hash(`${portId}:${goodId}:${day}`) % 5;
+      entry.stock = Math.min(entry.capacity, Math.max(0, entry.stock + restock - demand));
+    });
+  });
+};

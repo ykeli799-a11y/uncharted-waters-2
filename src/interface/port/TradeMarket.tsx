@@ -9,22 +9,14 @@ import {
   exitBuilding,
 } from '../../state/actionsPort';
 import { getAvailableSpace, getPlayerFleet } from '../../state/selectorsFleet';
-import { getTradePrice, tradeGoods, TradeGoodId } from '../../data/tradeGoods';
+import { tradeGoods, TradeGoodId } from '../../data/tradeGoods';
+import { getMarketQuote } from '../../state/tradeMarket';
 import { regularPorts } from '../../data/portData';
 import { getPortData } from '../../game/port/portUtils';
 import { t } from '../../i18n/zhHant';
 
 const buttonClass =
   'px-4 py-2 m-1 border-2 border-[#6b4b2b] bg-[#ead7a5] text-black text-xl disabled:opacity-40';
-
-const getPortTradePrice = (
-  goodId: TradeGoodId,
-  port: ReturnType<typeof getPortData>,
-  selling: boolean,
-): number => {
-  if (port.isSupplyPort) return tradeGoods[goodId].basePrice;
-  return getTradePrice(goodId, port.marketId, port.economy, selling);
-};
 
 export default function TradeMarket() {
   const [, setRefresh] = useState(0);
@@ -136,18 +128,23 @@ export default function TradeMarket() {
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       {Object.values(tradeGoods).map((good) => {
-                        const price = currentPort.isSupplyPort
-                          ? good.basePrice
-                          : getTradePrice(good.id, currentPort.marketId, currentPort.economy, false);
+                        const quote = getMarketQuote(currentPortId, good.id);
+                        const price = quote.price;
                         return (
-                          <div key={good.id} className="flex items-center justify-between border border-[#9a825b] p-2">
-                            <span>{good.name}　{price.toLocaleString()}／單位</span>
+                          <div key={good.id} className="flex flex-wrap items-center justify-between border border-[#9a825b] p-2">
+                            <span>
+                              {good.name}　{price.toLocaleString()}／單位
+                              <span className="ml-2 text-sm text-[#76552d]">
+                                {quote.specialty ? '港口特產' : '一般商品'}・庫存 {quote.stock}
+                                {!quote.available ? '・缺貨' : ''}
+                              </span>
+                            </span>
                             <button
                               className={buttonClass}
-                              disabled={(!atBase && !atDestination) || (!!activeVoyage && !atDestination) || quantity > getAvailableSpace(shipNumber) || price * quantity > state.gold}
+                              disabled={(!atBase && !atDestination) || (!!activeVoyage && !atDestination) || !quote.available || quantity > quote.stock || quantity > getAvailableSpace(shipNumber) || price * quantity > state.gold}
                               onClick={() => buy(good.id)}
                             >
-                              裝船購買
+                              {quote.available ? '裝船購買' : '目前缺貨'}
                             </button>
                           </div>
                         );
@@ -187,7 +184,7 @@ export default function TradeMarket() {
                         {t(currentPort.name)} → {t(destinationPort.name)}：商品物價比較
                       </div>
                       <div className="text-sm mb-2">
-                        以下為每單位金幣價格；更換目的港即可查看該港行情。售價為船隊抵達時的預估收購價。
+                        各港口有獨立庫存與特產；缺貨商品無法採購。價格會隨庫存與每日行情波動，售價為目前預估收購價。
                       </div>
                       <div className="grid grid-cols-5 gap-1 border-b border-[#9a825b] pb-1 font-bold text-base">
                         <span>商品</span>
@@ -197,18 +194,19 @@ export default function TradeMarket() {
                         <span>預估價差</span>
                       </div>
                       {Object.values(tradeGoods).map((good) => {
-                        const originBuy = getPortTradePrice(good.id, currentPort, false);
-                        const destinationBuy = getPortTradePrice(good.id, destinationPort, false);
-                        const destinationSell = getPortTradePrice(good.id, destinationPort, true);
+                        const originBuy = getMarketQuote(currentPortId, good.id).price;
+                        const destinationQuote = getMarketQuote(destinationPortId, good.id);
+                        const destinationBuy = destinationQuote.price;
+                        const destinationSell = getMarketQuote(destinationPortId, good.id, true).price;
                         const margin = destinationSell - originBuy;
                         return (
                           <div key={good.id} className="grid grid-cols-5 gap-1 border-b border-[#c5b18a] py-1 text-base">
-                            <span>{good.name}</span>
+                            <span>{good.name}{destinationQuote.specialty ? ' ★' : ''}</span>
                             <span>{originBuy.toLocaleString()}</span>
-                            <span>{destinationBuy.toLocaleString()}</span>
-                            <span>{destinationSell.toLocaleString()}</span>
+                            <span>{destinationQuote.available ? destinationBuy.toLocaleString() : '缺貨'}</span>
+                            <span>{destinationQuote.available ? destinationSell.toLocaleString() : '缺貨'}</span>
                             <strong className={margin >= 0 ? 'text-green-800' : 'text-red-700'}>
-                              {margin > 0 ? '+' : ''}{margin.toLocaleString()}
+                              {destinationQuote.available ? (margin > 0 ? '+' : '') + margin.toLocaleString() : '—'}
                             </strong>
                           </div>
                         );
