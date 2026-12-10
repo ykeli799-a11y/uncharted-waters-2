@@ -5,6 +5,7 @@ import state from '../../state/state';
 import {
   buyTradeGood,
   dispatchTradeShip,
+  exitBuilding,
 } from '../../state/actionsPort';
 import { getAvailableSpace, getPlayerFleet } from '../../state/selectorsFleet';
 import { getTradePrice, tradeGoods, TradeGoodId } from '../../data/tradeGoods';
@@ -56,6 +57,13 @@ export default function TradeMarket() {
           <div className="p-4 text-xl text-black">
             <div className="flex flex-wrap items-center justify-between border-b-2 border-[#8a7048] pb-3 mb-3">
               <div className="text-2xl font-bold">船隊貿易中心</div>
+              <button
+                type="button"
+                className={buttonClass}
+                onClick={() => exitBuilding()}
+              >
+                離開市場
+              </button>
               <div>現金：{state.gold.toLocaleString()} 金幣</div>
               <div>根據地：{t(getPortData(basePortId).name)}</div>
               <div>目前港口：{t(currentPort.name)}</div>
