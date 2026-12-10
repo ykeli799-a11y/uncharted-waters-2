@@ -78,6 +78,18 @@ const createPortMarket = (portId: string) => {
 const getPortMarket = (portId: string) =>
   state.tradeMarketStocks[portId] || createPortMarket(portId);
 
+// A port keeps each good's quoted unit price fixed for the entire shopping
+// session. Stock still decreases after every purchase, but prices are refreshed
+// only when the player leaves the market or dispatches the ship.
+const lockedPrices = new Map<string, number>();
+
+export const clearMarketPriceSession = (portId: string): void => {
+  const prefix = `${portId}:`;
+  for (const key of lockedPrices.keys()) {
+    if (key.startsWith(prefix)) lockedPrices.delete(key);
+  }
+};
+
 export const getMarketQuote = (portId: string, goodId: TradeGoodId, selling = false): MarketQuote => {
   const port = getPortData(portId);
   const entry = getPortMarket(portId)[goodId];
@@ -88,7 +100,10 @@ export const getMarketQuote = (portId: string, goodId: TradeGoodId, selling = fa
   const base = port.isSupplyPort
     ? tradeGoods[goodId].basePrice
     : getTradePrice(goodId, port.marketId, port.economy, false);
-  const buyPrice = Math.max(1, Math.round(base * scarcityFactor * wave));
+  const calculatedPrice = Math.max(1, Math.round(base * scarcityFactor * wave));
+  const quoteKey = `${portId}:${goodId}`;
+  if (!lockedPrices.has(quoteKey)) lockedPrices.set(quoteKey, calculatedPrice);
+  const buyPrice = lockedPrices.get(quoteKey)!;
   return {
     price: selling ? Math.max(1, Math.round(buyPrice * 0.72)) : buyPrice,
     stock: entry.stock,
