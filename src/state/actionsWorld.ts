@@ -1,4 +1,5 @@
 import state from './state';
+import { advanceTradeMarketDay } from './tradeMarket';
 import { portAdjacentAt } from '../game/port/portUtils';
 import createPort from '../game/port/port';
 import Input from '../input';
@@ -97,6 +98,7 @@ export const worldTimeTick = () => {
   }
 
   if (getTimeOfDay() === 0) {
+    advanceTradeMarketDay();
     updateGeneral();
 
     state.dayAtSea += 1;
