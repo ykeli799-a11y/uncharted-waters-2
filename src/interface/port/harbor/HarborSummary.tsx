@@ -5,6 +5,9 @@ import { provisions } from '../../../game/world/fleets';
 import { shipData } from '../../../data/shipData';
 import { getDaysProvisionsWillLast } from '../../../state/selectorsFleet';
 import { t } from '../../../i18n/zhHant';
+import state from '../../../state/state';
+import { getPortData } from '../../../game/port/portUtils';
+import { tradeGoods, TradeGoodId } from '../../../data/tradeGoods';
 
 export default function HarborSummary() {
   return (
@@ -44,6 +47,34 @@ export default function HarborSummary() {
                     </div>
                   );
                 })}
+              </div>
+              <div className="ml-2 mt-1 text-base text-[#4b3928]">
+                {(() => {
+                  const voyage = state.tradeVoyages.find((item) => item.shipNumber === i);
+                  const voyageStatus = !voyage
+                    ? '停泊中'
+                    : voyage.status === 'outbound'
+                      ? `航行前往：${getPortData(voyage.destinationPortId).name}`
+                      : voyage.status === 'atDestination'
+                        ? `已抵達：${getPortData(voyage.destinationPortId).name}，等待裝貨`
+                        : `返航中：${getPortData(voyage.originPortId).name}`;
+                  const cargoText = ship.cargo
+                    .filter((item) => item.quantity > 0)
+                    .map((item) => {
+                      const name = item.type in tradeGoods
+                        ? tradeGoods[item.type as TradeGoodId].name
+                        : item.type === 'water'
+                          ? '淡水'
+                          : item.type === 'food'
+                            ? '糧食'
+                            : item.type === 'lumber'
+                              ? '木材'
+                              : '砲彈';
+                      return `${name} ${item.quantity}`;
+                    })
+                    .join('、') || '空艙';
+                  return `狀態：${voyageStatus}　貨物：${cargoText}`;
+                })()}
               </div>
             );
           })}
