@@ -15,17 +15,13 @@ import state from '../../state/state';
 import type { TradeVoyage } from '../../state/state';
 import { getPortData } from '../port/portUtils';
 import { t } from '../../i18n/zhHant';
-import { findSeaRoute, getPositionAlongSeaRoute } from './seaRoute';
+import { findSeaRoute, getSeaRouteHeading } from './seaRoute';
 import { shipData } from '../../data/shipData';
 
 const compassArrows = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
 
-const getTradeShipPosition = (voyage: TradeVoyage, route: ReturnType<typeof findSeaRoute>) => {
-  if (!route) return undefined;
-  const progress = Math.max(0, Math.min(1, voyage.elapsedDays / voyage.travelDays));
-  const sailingRoute = voyage.status === 'outbound' ? route : [...route].reverse();
-  return getPositionAlongSeaRoute(sailingRoute, progress);
-};
+const getTradeShipPosition = (voyage: TradeVoyage, route: ReturnType<typeof findSeaRoute>) =>
+  voyage.position || route?.[0];
 
 const createWorld = (canvasId = 'camera') => {
   const canvas = document.getElementById(canvasId) as HTMLCanvasElement;
@@ -55,6 +51,10 @@ const createWorld = (canvasId = 'camera') => {
     },
     // The port scene owns the shared movement clock while the inset is open.
     updateVoyagesOnly: () => {
+      // Advance the same 67ms movement clock used by direct player sailing.
+      // Without this update, the value stays at zero in port and the trade
+      // ship would receive one full game tick on every animation frame.
+      PercentNextMove.update();
       if (PercentNextMove.get() === 0) {
         worldTimeTick();
       }
@@ -137,9 +137,17 @@ const createWorld = (canvasId = 'camera') => {
       }
 
       if (activeVoyage && tradeShip && tradePosition) {
+        const activeRoute = activeVoyage.status === 'outbound'
+          ? cachedSeaRoute!
+          : [...cachedSeaRoute!].reverse();
+        const heading = getSeaRouteHeading(
+          activeRoute,
+          activeVoyage.distanceTravelled ?? 0,
+        );
+        const frameOffsets = [0, 2, 2, 2, 4, 6, 6, 6];
         const tradeCharacter = {
           position: () => tradePosition,
-          frame: () => getStartFrame(tradeShip, true),
+          frame: () => getStartFrame(tradeShip, true) + frameOffsets[heading],
           width: 2,
           height: 2,
         };
@@ -170,7 +178,7 @@ const createWorld = (canvasId = 'camera') => {
         ).name;
         const translatedDestinationName = t(destinationName);
         const progress = Math.floor(
-          (activeVoyage.elapsedDays / activeVoyage.travelDays) * 100,
+          (activeVoyage.elapsedDays || 0) * 100,
         );
         context.fillText(
           `${tradeShip.name} ${activeVoyage.status === 'outbound' ? '前往' : '返航'} ${translatedDestinationName} ${progress}%`,
@@ -182,7 +190,7 @@ const createWorld = (canvasId = 'camera') => {
         const durabilityPercent = Math.round((tradeShip.durability / shipDesign.durability) * 100);
         context.font = '11px sans-serif';
         context.fillText(
-          `航速 ${((activeVoyage.speedFactor ?? 1) * 100).toFixed(0)}% 風 ${compassArrows[activeVoyage.windDirection ?? 0]}${activeVoyage.windSpeed ?? 0} 洋流 ${compassArrows[activeVoyage.currentDirection ?? 0]}${activeVoyage.currentSpeed ?? 0} 船況 ${durabilityPercent}%`,
+          `航速 ${(activeVoyage.speedFactor ?? 0).toFixed(1)} 風 ${compassArrows[activeVoyage.windDirection ?? 0]}${activeVoyage.windSpeed ?? 0} 洋流 ${compassArrows[activeVoyage.currentDirection ?? 0]}${activeVoyage.currentSpeed ?? 0} 船況 ${durabilityPercent}%`,
           screenX,
           screenY - 7,
           200,

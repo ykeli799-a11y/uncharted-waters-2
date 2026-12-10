@@ -3,6 +3,7 @@ import { Provisions, fleets, Fleets } from '../game/world/fleets';
 import type { Port } from '../game/port/port';
 import type { World } from '../game/world/world';
 import type { QuestId } from '../interface/quest/questData';
+import type { Position } from '../types';
 import { ItemId } from '../data/itemData';
 
 export type Stage = 'world' | 'port' | 'building';
@@ -42,6 +43,9 @@ export interface TradeVoyage {
   currentSpeed?: number;
   currentDirection?: number;
   weatherArea?: number;
+  position?: Position;
+  distanceTravelled?: number;
+  routeLength?: number;
 }
 
 export interface TradeReport {

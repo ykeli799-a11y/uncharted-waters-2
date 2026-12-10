@@ -129,7 +129,7 @@ export const findSeaRoute = (
         return undefined;
       }
       path.reverse();
-      return [start, ...path, end];
+      return path;
     }
 
     const x = current.index % WORLD_MAP_COLUMNS;
@@ -194,4 +194,57 @@ export const getPositionAlongSeaRoute = (
     remaining -= segments[i];
   }
   return route[route.length - 1];
+};
+
+
+export const getSeaRouteLength = (route: Position[]): number => {
+  let total = 0;
+  for (let index = 1; index < route.length; index += 1) {
+    const dx = getFromToAccountingForWrapAround(route[index - 1].x, route[index].x);
+    const dy = route[index].y - route[index - 1].y;
+    total += Math.hypot(dx, dy);
+  }
+  return total;
+};
+
+export const getPositionAtSeaRouteDistance = (
+  route: Position[],
+  distance: number,
+): Position => {
+  if (!route.length) return { x: 0, y: 0 };
+  let remaining = Math.max(0, distance);
+  for (let index = 1; index < route.length; index += 1) {
+    const from = route[index - 1];
+    const to = route[index];
+    const dx = getFromToAccountingForWrapAround(from.x, to.x);
+    const dy = to.y - from.y;
+    const segmentLength = Math.hypot(dx, dy);
+    if (remaining <= segmentLength || index === route.length - 1) {
+      const fraction = segmentLength === 0 ? 0 : Math.min(1, remaining / segmentLength);
+      return {
+        x: ((from.x + dx * fraction) % WORLD_MAP_COLUMNS + WORLD_MAP_COLUMNS) % WORLD_MAP_COLUMNS,
+        y: from.y + dy * fraction,
+      };
+    }
+    remaining -= segmentLength;
+  }
+  return route[route.length - 1];
+};
+
+export const getSeaRouteHeading = (route: Position[], distance: number): number => {
+  if (route.length < 2) return 0;
+  let remaining = Math.max(0, distance);
+  for (let index = 1; index < route.length; index += 1) {
+    const from = route[index - 1];
+    const to = route[index];
+    const dx = getFromToAccountingForWrapAround(from.x, to.x);
+    const dy = to.y - from.y;
+    const segmentLength = Math.hypot(dx, dy);
+    if (remaining <= segmentLength || index === route.length - 1) {
+      const angle = Math.atan2(dx, -dy);
+      return ((Math.round(angle / (Math.PI / 4)) % 8) + 8) % 8;
+    }
+    remaining -= segmentLength;
+  }
+  return 0;
 };
