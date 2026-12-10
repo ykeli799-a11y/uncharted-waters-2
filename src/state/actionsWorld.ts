@@ -105,20 +105,16 @@ export const worldTimeTick = () => {
 };
 
 /*
-  While fleets under normal circumstances always have a position even when
-  docked, there are two exceptions:
-    - The player at the start of the game
-    - NPC sailors who have respawned
+  Restore a usable player position even when a save was made while at sea.
+  The trade-voyage marker is drawn independently; the player character still
+  needs a valid position so the world map can initialize.
  */
 export const setDockedFleetPositions = () => {
-  const playerFleet = state.fleets[1];
+  const playerFleet = state.fleets['1'];
 
   if (!playerFleet.position) {
-    if (state.portId === null) {
-      throw Error('Player fleet must start with a position if not in port');
-    }
-
-    playerFleet.position = positionAdjacentToPort(state.portId);
+    const fallbackPortId = state.portId ?? state.tradeBasePortId ?? '1';
+    playerFleet.position = positionAdjacentToPort(fallbackPortId);
   }
 };
 
