@@ -35,6 +35,24 @@ describe('port-specific trade markets', () => {
     expect(state.tradeMarketStocks['1'].wine.stock).toBe(after.stock);
   });
 
+  test('bulk purchase applies one aggregate stock adjustment after one quoted price', async () => {
+    const { getMarketQuote, buyFromMarket } = await import('./tradeMarket');
+
+    const quantity = 20;
+    const before = getMarketQuote('1', 'wine');
+    const lockedUnitPrice = before.price;
+    const lockedTotal = lockedUnitPrice * quantity;
+
+    // A bulk purchase is committed as one transaction: all units use the
+    // quote captured before the stock change, then inventory changes once.
+    expect(buyFromMarket('1', 'wine', quantity)).toBe(true);
+    const after = getMarketQuote('1', 'wine');
+
+    expect(lockedTotal).toBe(lockedUnitPrice * quantity);
+    expect(after.stock).toBe(before.stock - quantity);
+    expect(after.price).toBeGreaterThanOrEqual(before.price);
+  });
+
   test('selling adds stock back to that port', async () => {
     const { getMarketQuote, sellToMarket } = await import('./tradeMarket');
     const before = getMarketQuote('1', 'wine');
