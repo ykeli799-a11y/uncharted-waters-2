@@ -6,6 +6,7 @@ import {
   buyTradeGood,
   dispatchTradeShip,
   dispatchTradeReturn,
+  getLastTradeDispatchError,
   exitBuilding,
 } from '../../state/actionsPort';
 import { getAvailableSpace, getPlayerFleet } from '../../state/selectorsFleet';
@@ -58,7 +59,7 @@ export default function TradeMarket() {
     } else {
       setDispatchError(atDestination
         ? '返航派遣失敗：請確認船上有返航商品，且船隻仍停泊在目的港。'
-        : '派遣失敗：請確認已裝載貿易商品、目的港不同於根據地，且船隻沒有其他航程。若仍失敗，可能是該港口目前找不到可通航路線。');
+        : (getLastTradeDispatchError() || '派遣失敗，未能建立航程。'));
     }
   };
 
