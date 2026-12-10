@@ -129,7 +129,7 @@ export default function TradeMarket() {
                       <div className="text-red-700 mb-2">船隻航行中，抵達目的港後才能採購返航貨物。</div>
                     )}
                     <div className="mb-2 text-sm text-[#76552d]">
-                      每次按下購買會以當下單價計算整批總額；整批完成後，市場才依購買總數調整下一次報價。
+                      同一港口停留採購期間，單價固定不變；可分次購買，庫存會即時減少，但離開市場或派船後，下一次進港報價才依累計交易量調整。
                     </div>
                     <div className="mb-3">
                       購買數量：
