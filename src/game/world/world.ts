@@ -15,17 +15,13 @@ import state from '../../state/state';
 import type { TradeVoyage } from '../../state/state';
 import { getPortData } from '../port/portUtils';
 import { t } from '../../i18n/zhHant';
-import { findSeaRoute, getPositionAlongSeaRoute } from './seaRoute';
+import { findSeaRoute } from './seaRoute';
 import { shipData } from '../../data/shipData';
 
 const compassArrows = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
 
-const getTradeShipPosition = (voyage: TradeVoyage, route: ReturnType<typeof findSeaRoute>) => {
-  if (!route) return undefined;
-  const progress = Math.max(0, Math.min(1, voyage.elapsedDays / voyage.travelDays));
-  const sailingRoute = voyage.status === 'outbound' ? route : [...route].reverse();
-  return getPositionAlongSeaRoute(sailingRoute, progress);
-};
+const getTradeShipPosition = (voyage: TradeVoyage, route: ReturnType<typeof findSeaRoute>) =>
+  voyage.position || route?.[0];
 
 const createWorld = (canvasId = 'camera') => {
   const canvas = document.getElementById(canvasId) as HTMLCanvasElement;
@@ -170,7 +166,7 @@ const createWorld = (canvasId = 'camera') => {
         ).name;
         const translatedDestinationName = t(destinationName);
         const progress = Math.floor(
-          (activeVoyage.elapsedDays / activeVoyage.travelDays) * 100,
+          (activeVoyage.elapsedDays || 0) * 100,
         );
         context.fillText(
           `${tradeShip.name} ${activeVoyage.status === 'outbound' ? '前往' : '返航'} ${translatedDestinationName} ${progress}%`,
