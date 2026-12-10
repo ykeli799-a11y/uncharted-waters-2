@@ -80,6 +80,7 @@ export interface State {
   tradeMapView: boolean;
   tradeVoyages: TradeVoyage[];
   tradeReports: TradeReport[];
+  tradeMarketStocks: Record<string, Record<string, { stock: number; capacity: number; specialty: boolean }>>;
 }
 
 type SavedState = Partial<
@@ -100,6 +101,7 @@ type SavedState = Partial<
     | 'tradeMapView'
     | 'tradeVoyages'
     | 'tradeReports'
+    | 'tradeMarketStocks'
     | 'seaArea'
     | 'wind'
     | 'current'
@@ -171,6 +173,9 @@ const loadSavedState = (): SavedState => {
       tradeReports: Array.isArray(candidate.tradeReports)
         ? candidate.tradeReports
         : [],
+      tradeMarketStocks: candidate.tradeMarketStocks && typeof candidate.tradeMarketStocks === 'object'
+        ? candidate.tradeMarketStocks
+        : {},
     };
   } catch {
     return {};
@@ -194,6 +199,7 @@ const state = {
   tradeMapView: false,
   tradeVoyages: [],
   tradeReports: [],
+  tradeMarketStocks: {},
   mates: [
     {
       sailorId: '1',
@@ -226,6 +232,7 @@ export const saveState = (): boolean => {
     tradeMapView: state.tradeMapView,
     tradeVoyages: state.tradeVoyages,
     tradeReports: state.tradeReports,
+    tradeMarketStocks: state.tradeMarketStocks,
     seaArea: state.seaArea,
     wind: state.wind,
     current: state.current,
