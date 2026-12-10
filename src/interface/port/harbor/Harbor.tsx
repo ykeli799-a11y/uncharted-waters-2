@@ -16,12 +16,13 @@ import {
 } from '../../../state/selectorsFleet';
 import HarborSummary from './HarborSummary';
 
-const harborOptions = ['Sail', 'Moor'] as const;
+const harborOptions = ['Fleet', 'Sail', 'Moor'] as const;
 type HarborOptions = (typeof harborOptions)[number];
 
 const harborDisabledOptions: HarborOptions[] = ['Moor'];
 
 const harborOptionLabels: Record<HarborOptions, string> = {
+  Fleet: '船隊狀況',
   Sail: '出港',
   Moor: '停泊',
 };
@@ -57,6 +58,10 @@ export default function Harbor() {
   let children: ReactNode;
 
   let dark = false;
+
+  if (option === 'Fleet') {
+    children = <HarborSummary />;
+  }
 
   if (option === 'Sail') {
     if (hasCrewAssigned()) {
