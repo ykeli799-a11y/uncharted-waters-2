@@ -16,6 +16,15 @@ import { t } from '../../i18n/zhHant';
 const buttonClass =
   'px-4 py-2 m-1 border-2 border-[#6b4b2b] bg-[#ead7a5] text-black text-xl disabled:opacity-40';
 
+const getPortTradePrice = (
+  goodId: TradeGoodId,
+  port: ReturnType<typeof getPortData>,
+  selling: boolean,
+): number => {
+  if (port.isSupplyPort) return tradeGoods[goodId].basePrice;
+  return getTradePrice(goodId, port.marketId, port.economy, selling);
+};
+
 export default function TradeMarket() {
   const [, setRefresh] = useState(0);
   const [shipNumber, setShipNumber] = useState(0);
@@ -177,24 +186,9 @@ export default function TradeMarket() {
                         <span>預估價差</span>
                       </div>
                       {Object.values(tradeGoods).map((good) => {
-                        const originBuy = getTradePrice(
-                          good.id,
-                          currentPort.marketId,
-                          currentPort.economy,
-                          false,
-                        );
-                        const destinationBuy = getTradePrice(
-                          good.id,
-                          destinationPort.marketId,
-                          destinationPort.economy,
-                          false,
-                        );
-                        const destinationSell = getTradePrice(
-                          good.id,
-                          destinationPort.marketId,
-                          destinationPort.economy,
-                          true,
-                        );
+                        const originBuy = getPortTradePrice(good.id, currentPort, false);
+                        const destinationBuy = getPortTradePrice(good.id, destinationPort, false);
+                        const destinationSell = getPortTradePrice(good.id, destinationPort, true);
                         const margin = destinationSell - originBuy;
                         return (
                           <div key={good.id} className="grid grid-cols-5 gap-1 border-b border-[#c5b18a] py-1 text-base">
