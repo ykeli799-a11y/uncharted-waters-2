@@ -273,6 +273,14 @@ const createMap = (visibleArea: [number, number], portData?: PortData) => {
 
       return cache[tilesetOffset].context.canvas;
     },
+    // Ships occupy a single map tile; collisionAt below is intentionally
+    // larger because it models the player's 2x2 walking footprint.
+    seaCollisionAt: (position: Position): boolean => {
+      if (outOfBoundsAt(position)) {
+        return true;
+      }
+      return tiles(position) >= 50;
+    },
     collisionAt: (position: Position): boolean => {
       if (outOfBoundsAt(position)) {
         return true;
