@@ -465,6 +465,8 @@ export const dispatchTradeReturn = (shipNumber: number) => {
     (item) => item.shipNumber === shipNumber && item.status === 'atDestination',
   );
   if (!voyage) return false;
+  const ship = state.fleets['1'].ships[shipNumber];
+  if (!ship?.cargo.some((item) => item.type in tradeGoods)) return false;
 
   const route = getTradeSeaRoute(voyage.originPortId, voyage.destinationPortId);
   if (!route || route.length < 2) return false;
