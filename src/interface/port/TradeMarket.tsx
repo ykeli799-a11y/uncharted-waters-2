@@ -64,7 +64,7 @@ export default function TradeMarket() {
     >
       <div className="absolute left-[16px] top-[240px] w-[1240px]">
         <MessageBox>
-          <div className="max-h-[min(520px,calc(100vh-270px))] overflow-y-auto overscroll-contain touch-pan-y p-4 text-xl text-black">
+          <div className="h-[min(700px,calc(100vh-250px))] overflow-y-auto overscroll-contain touch-pan-y p-4 text-xl text-black">
             <div className="flex flex-wrap items-center justify-between border-b-2 border-[#8a7048] pb-3 mb-3">
               <div className="text-2xl font-bold">船隊貿易中心</div>
               <button
