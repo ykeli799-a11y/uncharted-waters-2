@@ -135,7 +135,7 @@ export const findSeaRoute = (
 
     const x = current.index % WORLD_MAP_COLUMNS;
     const y = Math.floor(current.index / WORLD_MAP_COLUMNS);
-    const currentCost = costs[current.index];
+    const currentCost = costs.get(current.index) ?? Number.POSITIVE_INFINITY;
 
     for (const [dx, dy, stepCost] of directions) {
       const nextX = (x + dx + WORLD_MAP_COLUMNS) % WORLD_MAP_COLUMNS;
