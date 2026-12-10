@@ -606,12 +606,13 @@ export const advanceTradeVoyages = () => {
     };
     const shipSpeed = getVoyageSpeed(ship, captain, heading, wind, current);
 
-    // The game's 20-minute world tick moves this ship by its real sailing
-    // speed (same speed/40 scale as direct player control). Destination is
-    // only a route request; it never supplies an ETA or progress percentage.
+    // Keep the displayed ship speed in knots unchanged, but use a slower
+    // conversion for the trade-simulation map so voyages progress gradually.
+    // One world tick represents 20 in-game minutes; /80 gives a more measured
+    // travel pace without changing hull, captain, wind or current calculations.
     const nextDistance = Math.min(
       routeLength,
-      distanceTravelled + shipSpeed / 40,
+      distanceTravelled + shipSpeed / 80,
     );
     voyage.distanceTravelled = nextDistance;
     voyage.position = getPositionAtSeaRouteDistance(route, nextDistance);
