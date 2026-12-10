@@ -355,9 +355,9 @@ export const recruitCrew = (amount: number) => {
 
 
 
-export const autoSupplyShip = (shipNumber: number) => {
+export const autoSupplyShip = (shipNumber: number, allowReturning = false) => {
   const ship = getPlayerFleetShip(shipNumber);
-  if (!ship || state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber)) return;
+  if (!ship || (!allowReturning && state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber))) return;
 
   const minimumCrew = shipData[ship.id].minimumCrew;
   const crewNeeded = Math.max(0, minimumCrew - ship.crew);
@@ -663,7 +663,7 @@ export const advanceTradeVoyages = () => {
       // The ship has physically returned and sold its second cargo at home.
       state.portId = voyage.originPortId;
       state.buildingId = '1';
-      autoSupplyShip(voyage.shipNumber);
+      autoSupplyShip(voyage.shipNumber, true);
     }
   });
 
