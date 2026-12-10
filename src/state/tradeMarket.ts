@@ -98,12 +98,36 @@ export const getMarketQuote = (portId: string, goodId: TradeGoodId, selling = fa
   };
 };
 
-export const buyFromMarket = (portId: string, goodId: TradeGoodId, quantity: number): boolean => {
-  const entry = getPortMarket(portId)[goodId];
-  if (!Number.isInteger(quantity) || quantity <= 0 || entry.stock < quantity) return false;
-  entry.stock -= quantity;
-  return true;
+export interface MarketBatchPurchase {
+  unitPrice: number;
+  quantity: number;
+  total: number;
+}
+
+/**
+ * A purchase is one market transaction: capture one unit price, calculate the
+ * whole batch total, then change stock once after every validation succeeds.
+ */
+export const buyMarketBatch = (
+  portId: string,
+  goodId: TradeGoodId,
+  quantity: number,
+  maxTotal = Number.POSITIVE_INFINITY,
+): MarketBatchPurchase | null => {
+  if (!Number.isInteger(quantity) || quantity <= 0) return null;
+  const quote = getMarketQuote(portId, goodId);
+  if (!quote.available || quote.stock < quantity) return null;
+
+  const unitPrice = quote.price;
+  const total = unitPrice * quantity;
+  if (total > maxTotal) return null;
+
+  getPortMarket(portId)[goodId].stock -= quantity;
+  return { unitPrice, quantity, total };
 };
+
+export const buyFromMarket = (portId: string, goodId: TradeGoodId, quantity: number): boolean =>
+  buyMarketBatch(portId, goodId, quantity) !== null;
 
 export const sellToMarket = (portId: string, goodId: TradeGoodId, quantity: number): void => {
   if (!Number.isFinite(quantity) || quantity <= 0) return;
