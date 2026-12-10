@@ -32,13 +32,13 @@ function Interface({ resolve }: Props) {
   const [buildingId, setBuildingId] = useState<string | null>(null);
   const [timePassed, setTimePassed] = useState(0);
   const [gold, setGold] = useState(0);
-  const [showVoyageInset, setShowVoyageInset] = useState(
-    state.tradeVoyages.length > 0,
+  const [voyageShipNumbers, setVoyageShipNumbers] = useState<number[]>(() =>
+    state.tradeVoyages.map((voyage) => voyage.shipNumber),
   );
 
   useEffect(() => {
     const interval = window.setInterval(() => {
-      setShowVoyageInset(state.tradeVoyages.length > 0);
+      setVoyageShipNumbers(state.tradeVoyages.map((voyage) => voyage.shipNumber));
     }, 500);
     return () => window.clearInterval(interval);
   }, []);
@@ -83,20 +83,32 @@ function Interface({ resolve }: Props) {
           </div>
           <div
             className={classNames(
-              'absolute right-4 bottom-4 z-20 w-[340px] border-4 border-[#6b4b2b] bg-[#ead7a5] p-2 shadow-xl',
-              showVoyageInset ? '' : 'hidden',
+              'absolute right-4 bottom-4 z-20 flex max-h-[calc(100%-32px)] w-[340px] flex-col gap-2 overflow-y-auto',
+              voyageShipNumbers.length ? '' : 'hidden',
             )}
           >
-            <div className="mb-1 flex items-center justify-between text-sm font-bold text-[#34271d]">
-              <span>船隊航行監視</span>
-              <span>即時航線</span>
-            </div>
-            <canvas
-              id="voyage-camera"
-              width="320"
-              height="200"
-              className="block h-[200px] w-full border-2 border-[#6b4b2b] [image-rendering:pixelated]"
-            />
+            {voyageShipNumbers.map((shipNumber) => {
+              const ship = state.fleets['1'].ships[shipNumber];
+              const voyage = state.tradeVoyages.find((item) => item.shipNumber === shipNumber);
+              if (!ship || !voyage) return null;
+              return (
+                <div
+                  key={shipNumber}
+                  className="shrink-0 border-4 border-[#6b4b2b] bg-[#ead7a5] p-2 shadow-xl"
+                >
+                  <div className="mb-1 flex items-center justify-between text-sm font-bold text-[#34271d]">
+                    <span>{ship.name}</span>
+                    <span>{voyage.status === 'returning' ? '返航中' : voyage.status === 'atDestination' ? '等待裝貨' : '航行中'}</span>
+                  </div>
+                  <canvas
+                    id={`voyage-camera-${shipNumber}`}
+                    width="320"
+                    height="200"
+                    className="block h-[160px] w-full border-2 border-[#6b4b2b] [image-rendering:pixelated]"
+                  />
+                </div>
+              );
+            })}
           </div>
         </div>
         <Right>

@@ -23,7 +23,7 @@ const compassArrows = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
 const getTradeShipPosition = (voyage: TradeVoyage, route: ReturnType<typeof findSeaRoute>) =>
   voyage.position || route?.[0];
 
-const createWorld = (canvasId = 'camera') => {
+const createWorld = (canvasId = 'camera', tradeShipNumber?: number) => {
   const canvas = document.getElementById(canvasId) as HTMLCanvasElement;
   if (!canvas) throw Error(`World canvas not found: ${canvasId}`);
   const context = canvas.getContext('2d', { alpha: false })!;
@@ -32,8 +32,6 @@ const createWorld = (canvasId = 'camera') => {
   const height = canvas.height / TILE_SIZE;
 
   const map = createMap([Math.ceil(width + 1), Math.ceil(height + 1)]);
-  let cachedRouteKey = '';
-  let cachedSeaRoute: ReturnType<typeof findSeaRoute> = undefined;
 
   const characters = createWorldCharacters(map);
 
@@ -61,30 +59,24 @@ const createWorld = (canvasId = 'camera') => {
     },
     draw: () => {
       const player = characters.player();
-      const activeVoyage = state.tradeVoyages[0];
-      const tradeShip = activeVoyage
-        ? state.fleets['1'].ships[activeVoyage.shipNumber]
-        : undefined;
-      if (activeVoyage) {
-        const routeKey = `${activeVoyage.originPortId}:${activeVoyage.destinationPortId}`;
-        if (routeKey !== cachedRouteKey) {
-          cachedRouteKey = routeKey;
-          cachedSeaRoute = findSeaRoute(
-            getPortData(activeVoyage.originPortId).position,
-            getPortData(activeVoyage.destinationPortId).position,
+      const voyages = state.tradeVoyages.filter((voyage) =>
+        Boolean(state.fleets['1'].ships[voyage.shipNumber]) &&
+        (tradeShipNumber === undefined || voyage.shipNumber === tradeShipNumber),
+      );
+      const firstVoyage = voyages[0];
+      const firstRoute = firstVoyage
+        ? findSeaRoute(
+            getPortData(firstVoyage.originPortId).position,
+            getPortData(firstVoyage.destinationPortId).position,
             map.tilemapRows,
             map.seaCollisionAt,
-          );
-        }
-      } else {
-        cachedRouteKey = '';
-        cachedSeaRoute = undefined;
-      }
-      const tradePosition = activeVoyage
-        ? getTradeShipPosition(activeVoyage, cachedSeaRoute)
+          )
         : undefined;
-      const cameraTarget = tradePosition
-        ? { position: () => tradePosition, width: 2, height: 2 }
+      const firstPosition = firstVoyage
+        ? getTradeShipPosition(firstVoyage, firstRoute)
+        : undefined;
+      const cameraTarget = firstPosition
+        ? { position: () => firstPosition, width: 2, height: 2 }
         : player;
       const camera = getCameraPosition(
         cameraTarget,
@@ -96,54 +88,48 @@ const createWorld = (canvasId = 'camera') => {
 
       drawCamera(context, { ...camera, width, height }, map, getTimeOfDay());
 
-      const npcs = characters.npcs();
+      if (tradeShipNumber === undefined) {
+        characters.npcs().forEach((npc) => {
+          drawCharacter(context, Assets.images('worldShips'), npc, camera, PercentNextMove.get());
+        });
+      }
 
-      npcs.forEach((npc) => {
-        drawCharacter(
-          context,
-          Assets.images('worldShips'),
-          npc,
-          camera,
-          PercentNextMove.get(),
+      // Draw every dispatched ship, not only tradeVoyages[0].
+      voyages.forEach((voyage, index) => {
+        const tradeShip = state.fleets['1'].ships[voyage.shipNumber];
+        const route = findSeaRoute(
+          getPortData(voyage.originPortId).position,
+          getPortData(voyage.destinationPortId).position,
+          map.tilemapRows,
+          map.seaCollisionAt,
         );
-      });
+        if (!route || route.length < 2) return;
+        const activeRoute = voyage.status === 'outbound' ? route : [...route].reverse();
+        const tradePosition = getTradeShipPosition(voyage, route);
+        if (!tradePosition) return;
 
-      if (activeVoyage && cachedSeaRoute) {
         context.save();
         context.beginPath();
         context.setLineDash([5, 4]);
-        context.strokeStyle = 'rgba(255, 224, 138, 0.8)';
+        context.strokeStyle = index === 0 ? 'rgba(255, 224, 138, 0.9)' : 'rgba(125, 220, 255, 0.85)';
         context.lineWidth = 2;
-        const route = activeVoyage.status === 'outbound'
-          ? cachedSeaRoute
-          : [...cachedSeaRoute].reverse();
-        for (let index = 1; index < route.length; index += 1) {
-          const from = route[index - 1];
-          const to = route[index];
+        for (let routeIndex = 1; routeIndex < activeRoute.length; routeIndex += 1) {
+          const from = activeRoute[routeIndex - 1];
+          const to = activeRoute[routeIndex];
           const fromX = getFromToAccountingForWrapAround(camera.x, from.x);
           const toX = getFromToAccountingForWrapAround(camera.x, to.x);
           const fromY = from.y - camera.y;
           const toY = to.y - camera.y;
-          const nearFrom =
-            Math.abs(fromX) <= width + 2 && Math.abs(fromY) <= height + 2;
-          const nearTo =
-            Math.abs(toX) <= width + 2 && Math.abs(toY) <= height + 2;
-          if (!nearFrom && !nearTo) continue;
+          if (
+            Math.abs(fromX) > width + 2 && Math.abs(toX) > width + 2 ||
+            Math.abs(fromY) > height + 2 && Math.abs(toY) > height + 2
+          ) continue;
           context.moveTo(fromX * TILE_SIZE, fromY * TILE_SIZE);
           context.lineTo(toX * TILE_SIZE, toY * TILE_SIZE);
         }
         context.stroke();
-        context.restore();
-      }
 
-      if (activeVoyage && tradeShip && tradePosition) {
-        const activeRoute = activeVoyage.status === 'outbound'
-          ? cachedSeaRoute!
-          : [...cachedSeaRoute!].reverse();
-        const heading = getSeaRouteHeading(
-          activeRoute,
-          activeVoyage.distanceTravelled ?? 0,
-        );
+        const heading = getSeaRouteHeading(activeRoute, voyage.distanceTravelled ?? 0);
         const frameOffsets = [0, 2, 2, 2, 4, 6, 6, 6];
         const tradeCharacter = {
           position: () => tradePosition,
@@ -151,61 +137,42 @@ const createWorld = (canvasId = 'camera') => {
           width: 2,
           height: 2,
         };
-        const screenX =
-          getFromToAccountingForWrapAround(camera.x, tradePosition.x) * TILE_SIZE;
+        const screenX = getFromToAccountingForWrapAround(camera.x, tradePosition.x) * TILE_SIZE;
         const screenY = (tradePosition.y - camera.y) * TILE_SIZE;
+        drawCharacter(context, Assets.images('worldShips'), tradeCharacter, camera, 0);
 
-        drawCharacter(
-          context,
-          Assets.images('worldShips'),
-          tradeCharacter,
-          camera,
-          0,
-        );
-
-        context.save();
-        context.strokeStyle = '#ffe08a';
-        context.lineWidth = 3;
-        context.fillStyle = 'rgba(35, 27, 17, 0.88)';
-        context.fillRect(screenX - 5, screenY - 38, 210, 45);
-        context.strokeRect(screenX - 5, screenY - 38, 210, 45);
+        context.strokeStyle = index === 0 ? '#ffe08a' : '#7ddcff';
+        context.lineWidth = 2;
+        context.fillStyle = 'rgba(35, 27, 17, 0.9)';
+        const labelY = screenY - 38 - (index % 3) * 48;
+        context.fillRect(screenX - 5, labelY, 210, 45);
+        context.strokeRect(screenX - 5, labelY, 210, 45);
         context.fillStyle = '#fff2c2';
         context.font = 'bold 12px sans-serif';
         const destinationName = getPortData(
-          activeVoyage.status === 'outbound'
-            ? activeVoyage.destinationPortId
-            : activeVoyage.originPortId || state.tradeBasePortId || '1',
+          voyage.status === 'outbound' ? voyage.destinationPortId : voyage.originPortId,
         ).name;
-        const translatedDestinationName = t(destinationName);
-        const progress = Math.floor(
-          (activeVoyage.elapsedDays || 0) * 100,
-        );
         context.fillText(
-          `${tradeShip.name} ${activeVoyage.status === 'outbound' ? '前往' : '返航'} ${translatedDestinationName} ${progress}%`,
+          `${tradeShip.name} ${voyage.status === 'outbound' ? '前往' : '返航'} ${t(destinationName)} ${Math.floor((voyage.elapsedDays || 0) * 100)}%`,
           screenX,
-          screenY - 22,
+          labelY + 16,
           200,
         );
         const shipDesign = shipData[tradeShip.id];
         const durabilityPercent = Math.round((tradeShip.durability / shipDesign.durability) * 100);
         context.font = '11px sans-serif';
         context.fillText(
-          `航速 ${(activeVoyage.speedFactor ?? 0).toFixed(1)} 風 ${compassArrows[activeVoyage.windDirection ?? 0]}${activeVoyage.windSpeed ?? 0} 洋流 ${compassArrows[activeVoyage.currentDirection ?? 0]}${activeVoyage.currentSpeed ?? 0} 船況 ${durabilityPercent}%`,
+          `航速 ${(voyage.speedFactor ?? 0).toFixed(1)} 風 ${compassArrows[voyage.windDirection ?? 0]}${voyage.windSpeed ?? 0} 洋流 ${compassArrows[voyage.currentDirection ?? 0]}${voyage.currentSpeed ?? 0} 船況 ${durabilityPercent}%`,
           screenX,
-          screenY - 7,
+          labelY + 32,
           200,
         );
         context.restore();
-      }
+      });
 
-      // player drawn last as there’s no collision at sea
-      drawCharacter(
-        context,
-        Assets.images('worldShips'),
-        player,
-        camera,
-        PercentNextMove.get(),
-      );
+      if (tradeShipNumber === undefined) {
+        drawCharacter(context, Assets.images('worldShips'), player, camera, PercentNextMove.get());
+      }
     },
     characters: () => characters,
   };
