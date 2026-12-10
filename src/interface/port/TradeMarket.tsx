@@ -16,6 +16,15 @@ import { t } from '../../i18n/zhHant';
 const buttonClass =
   'px-4 py-2 m-1 border-2 border-[#6b4b2b] bg-[#ead7a5] text-black text-xl disabled:opacity-40';
 
+const getPortTradePrice = (
+  goodId: TradeGoodId,
+  port: ReturnType<typeof getPortData>,
+  selling: boolean,
+): number => {
+  if (port.isSupplyPort) return tradeGoods[goodId].basePrice;
+  return getTradePrice(goodId, port.marketId, port.economy, selling);
+};
+
 export default function TradeMarket() {
   const [, setRefresh] = useState(0);
   const [shipNumber, setShipNumber] = useState(0);
@@ -27,6 +36,7 @@ export default function TradeMarket() {
   const currentPort = getPortData(currentPortId);
   const basePortId = state.tradeBasePortId || currentPortId;
   const atBase = currentPortId === basePortId;
+  const destinationPort = getPortData(destinationPortId);
   const selectedShip = fleet[shipNumber];
   const activeVoyage = state.tradeVoyages.find(
     (voyage) => voyage.shipNumber === shipNumber,
@@ -146,7 +156,7 @@ export default function TradeMarket() {
                 )}
                 {tab === 'dispatch' && selectedShip && (
                   <div className="space-y-3">
-                    <div>選擇目的港，船隻將自動航行、出售全部貿易貨物，再自動返航。</div>
+                    <div>選擇目的港，船隻將依照船速與海況實際航行，抵達後出售全部貿易貨物，再自動返航。</div>
                     <label className="block">
                       目的港：
                       <select
@@ -156,14 +166,49 @@ export default function TradeMarket() {
                       >
                         {regularPorts.map((port, index) => (
                           <option value={String(index + 1)} key={t(port.name)}>
-                            {port.name}
+                            {t(port.name)}
                           </option>
                         ))}
                       </select>
                     </label>
+                    <div className="border-2 border-[#9a825b] bg-[#f5e9c8] p-3">
+                      <div className="font-bold mb-2">
+                        {t(currentPort.name)} → {t(destinationPort.name)}：商品物價比較
+                      </div>
+                      <div className="text-sm mb-2">
+                        以下為每單位金幣價格；更換目的港即可查看該港行情。售價為船隊抵達時的預估收購價。
+                      </div>
+                      <div className="grid grid-cols-5 gap-1 border-b border-[#9a825b] pb-1 font-bold text-base">
+                        <span>商品</span>
+                        <span>出發港採購</span>
+                        <span>目的港採購</span>
+                        <span>目的港收購</span>
+                        <span>預估價差</span>
+                      </div>
+                      {Object.values(tradeGoods).map((good) => {
+                        const originBuy = getPortTradePrice(good.id, currentPort, false);
+                        const destinationBuy = getPortTradePrice(good.id, destinationPort, false);
+                        const destinationSell = getPortTradePrice(good.id, destinationPort, true);
+                        const margin = destinationSell - originBuy;
+                        return (
+                          <div key={good.id} className="grid grid-cols-5 gap-1 border-b border-[#c5b18a] py-1 text-base">
+                            <span>{good.name}</span>
+                            <span>{originBuy.toLocaleString()}</span>
+                            <span>{destinationBuy.toLocaleString()}</span>
+                            <span>{destinationSell.toLocaleString()}</span>
+                            <strong className={margin >= 0 ? 'text-green-800' : 'text-red-700'}>
+                              {margin > 0 ? '+' : ''}{margin.toLocaleString()}
+                            </strong>
+                          </div>
+                        );
+                      })}
+                      {destinationPort.isSupplyPort && (
+                        <div className="text-red-700 mt-2">此港口目前不開放船隊貿易。</div>
+                      )}
+                    </div>
                     <button
                       className={buttonClass}
-                      disabled={!atBase || !!activeVoyage || !selectedShip.cargo.some((item) => item.type in tradeGoods) || destinationPortId === basePortId}
+                      disabled={!atBase || !!activeVoyage || !selectedShip.cargo.some((item) => item.type in tradeGoods) || destinationPortId === basePortId || destinationPort.isSupplyPort}
                       onClick={dispatch}
                     >
                       派遣自動貿易
