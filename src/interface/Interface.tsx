@@ -11,6 +11,7 @@ import updateInterface from '../state/updateInterface';
 import Building from './port/Building';
 import { classNames } from './interfaceUtils';
 import useFade from './port/hooks/useFade';
+import state from '../state/state';
 
 import './global.css';
 
@@ -31,6 +32,16 @@ function Interface({ resolve }: Props) {
   const [buildingId, setBuildingId] = useState<string | null>(null);
   const [timePassed, setTimePassed] = useState(0);
   const [gold, setGold] = useState(0);
+  const [showVoyageInset, setShowVoyageInset] = useState(
+    state.tradeVoyages.length > 0,
+  );
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      setShowVoyageInset(state.tradeVoyages.length > 0);
+    }, 500);
+    return () => window.clearInterval(interval);
+  }, []);
 
   useEffect(() => {
     resolve();
@@ -69,6 +80,23 @@ function Interface({ resolve }: Props) {
           {buildingId !== null && <Building buildingId={buildingId} />}
           <div className={buildingId ? 'hidden' : ''}>
             <Camera />
+          </div>
+          <div
+            className={classNames(
+              'absolute right-4 bottom-4 z-20 w-[340px] border-4 border-[#6b4b2b] bg-[#ead7a5] p-2 shadow-xl',
+              showVoyageInset ? '' : 'hidden',
+            )}
+          >
+            <div className="mb-1 flex items-center justify-between text-sm font-bold text-[#34271d]">
+              <span>船隊航行監視</span>
+              <span>即時航線</span>
+            </div>
+            <canvas
+              id="voyage-camera"
+              width="320"
+              height="200"
+              className="block h-[200px] w-full border-2 border-[#6b4b2b] [image-rendering:pixelated]"
+            />
           </div>
         </div>
         <Right>

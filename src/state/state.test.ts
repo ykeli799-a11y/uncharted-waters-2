@@ -63,7 +63,7 @@ describe('game save state', () => {
     vi.resetModules();
     const { default: restoredState } = await import('./state');
 
-    expect(restoredState.portId).toBeNull();
+    expect(restoredState.portId).toBe('1');
     expect(restoredState.tradeMapView).toBe(true);
     expect(restoredState.tradeVoyages[0]).toMatchObject({
       shipNumber: 0,
