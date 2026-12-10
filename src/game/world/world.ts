@@ -10,7 +10,7 @@ import {
   getCameraPosition,
   getFromToAccountingForWrapAround,
 } from './sharedUtils';
-import { TILE_SIZE, WORLD_MAP_COLUMNS } from '../../constants';
+import { TILE_SIZE } from '../../constants';
 import state from '../../state/state';
 import type { TradeVoyage } from '../../state/state';
 import { getPortData } from '../port/portUtils';
@@ -32,7 +32,7 @@ const createWorld = (canvasId = 'camera') => {
   const width = canvas.width / TILE_SIZE;
   const height = canvas.height / TILE_SIZE;
 
-  const map = createMap([Math.ceil(width + 1), Math.ceil(height + 1)]);
+  const map = createMap([Math.ceil(width + 1), Math.ceil(height + 1)]);\n  let cachedRouteKey = '';\n  let cachedSeaRoute: ReturnType<typeof findSeaRoute> = undefined;
 
   const characters = createWorldCharacters(map);
 
