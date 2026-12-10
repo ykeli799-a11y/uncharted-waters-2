@@ -46,7 +46,9 @@ const getShipSpeed = (
     ship.cargo.reduce((total, { quantity }) => total + quantity, 0) + crew;
   const cargoFactor = Math.min(1.5, 1.8 - capacityUsed / capacity);
 
-  const navigationLevelFactor = (10 + sailor.navigationLevel) / 10;
+  // Navigation skill is a modest efficiency bonus, not a 1x-per-level speed multiplier.
+  // Keep the curve bounded so veteran captains cannot turn starter ships into racers.
+  const navigationLevelFactor = 1 + Math.min(30, Math.max(0, sailor.navigationLevel)) / 100;
 
   const isHeadwindOrSideHeadWind = directionDelta >= 3;
   const tackingFactor = isHeadwindOrSideHeadWind ? tacking / 100 : 1;
@@ -59,7 +61,8 @@ const getShipSpeed = (
       navigationLevelFactor,
   );
 
-  return (baseSpeed * tackingFactor * sailor.stats.seamanship) / 75;
+  // Apply captain and handling modifiers before the final hull-speed ceiling.
+  return Math.min(30, (baseSpeed * tackingFactor * sailor.stats.seamanship) / 75);
 };
 
 export default getShipSpeed;

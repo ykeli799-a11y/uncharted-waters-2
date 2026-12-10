@@ -123,6 +123,19 @@ describe('getShipSpeed', () => {
     expect(byNavigationLevel(20)).toBeGreaterThan(byNavigationLevel(5));
   });
 
+  test('high navigation levels provide a bounded bonus instead of multiplying speed fourfold', () => {
+    const byNavigationLevel = (navigationLevel: number) =>
+      getShipSpeed(
+        { id: '1', cargo: [], crew: 5 },
+        { navigationLevel, stats: { seamanship: 80 } } as Sailor,
+        0,
+        { direction: 0, speed: 3 },
+      );
+
+    expect(byNavigationLevel(30)).toBeGreaterThan(byNavigationLevel(1));
+    expect(byNavigationLevel(30)).toBeLessThan(byNavigationLevel(1) * 1.4);
+  });
+
   test('is affected by the sailor’s Seamanship', () => {
     const bySeamanship = (seamanship: number) =>
       getShipSpeed(
@@ -147,15 +160,15 @@ describe('getShipSpeed', () => {
     expect(byWindDirection(0)).toBeGreaterThan(byWindDirection(4));
   });
 
-  test('is capped at 40', () => {
+  test('is capped at 30 after captain modifiers', () => {
     const fast = getShipSpeed(
       { id: '1', cargo: [], crew: 5 },
-      { navigationLevel: 90, stats: { seamanship: 100 } } as Sailor,
+      { navigationLevel: 90, stats: { seamanship: 1000 } } as Sailor,
       0,
       { direction: 0, speed: 7 },
     );
 
-    expect(fast).toEqual(40);
+    expect(fast).toEqual(30);
   });
 
   test('check against known values', () => {
@@ -164,13 +177,13 @@ describe('getShipSpeed', () => {
         direction: 0,
         speed: 7,
       }).toFixed(2),
-    ).toEqual('16.43');
+    ).toEqual('15.08');
 
     expect(
       getShipSpeed({ id: '2', cargo: [], crew: 5 }, sailor, 0, {
         direction: 4,
         speed: 7,
       }).toFixed(2),
-    ).toEqual('14.78');
+    ).toEqual('13.57');
   });
 });
