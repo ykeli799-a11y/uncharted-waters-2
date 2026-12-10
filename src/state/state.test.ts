@@ -78,6 +78,29 @@ describe('game save state', () => {
     ]);
   });
 
+  test('recovers when a saved fleet is incomplete', async () => {
+    values.set(
+      'savedState',
+      JSON.stringify({
+        portId: null,
+        fleets: { '1': { ships: null } },
+        tradeVoyages: [{ shipNumber: 0, travelDays: 0 }],
+        quests: null,
+        items: null,
+        mates: null,
+      }),
+    );
+
+    const { default: state } = await import('./state');
+
+    expect(state.fleets['1'].position).toBeUndefined();
+    expect(state.fleets['1'].ships).toEqual([]);
+    expect(state.tradeVoyages).toEqual([]);
+    expect(state.quests).toEqual([]);
+    expect(state.items).toEqual([]);
+    expect(state.mates).toEqual([]);
+  });
+
   test('starts safely when the stored save data is invalid JSON', async () => {
     values.set('savedState', '{invalid json');
 
