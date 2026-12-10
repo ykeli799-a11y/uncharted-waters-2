@@ -26,11 +26,8 @@ export default function HarborSummary() {
             const loadPercent = getLoadPercent(i);
 
             return (
-              // TODO give ships an ID; current key isn’t fool-proof
-              <div
-                className="flex items-center mt-2"
-                key={`${ship.id}-${ship.name}`}
-              >
+              <div className="mt-2" key={`${ship.id}-${ship.name}`}>
+              <div className="flex items-center">
                 <div className="w-56 text-2xl">{t(ship.name)}</div>
                 <div className="w-24 text-2xl text-right">{ship.crew}/{shipData[ship.id].maximumCrew}</div>
                 <div className="w-24 text-2xl text-right">{ship.durability}/{shipData[ship.id].durability}</div>
@@ -75,6 +72,7 @@ export default function HarborSummary() {
                     .join('、') || '空艙';
                   return `狀態：${voyageStatus}　貨物：${cargoText}`;
                 })()}
+              </div>
               </div>
             );
           })}
