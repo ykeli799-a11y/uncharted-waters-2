@@ -1,0 +1,197 @@
+import type { Position } from '../../types';
+import { WORLD_MAP_COLUMNS } from '../../constants';
+import { getFromToAccountingForWrapAround } from './sharedUtils';
+
+type HeapNode = { index: number; cost: number };
+
+const push = (heap: HeapNode[], node: HeapNode) => {
+  heap.push(node);
+  let index = heap.length - 1;
+  while (index > 0) {
+    const parent = Math.floor((index - 1) / 2);
+    if (heap[parent].cost <= node.cost) break;
+    heap[index] = heap[parent];
+    index = parent;
+  }
+  heap[index] = node;
+};
+
+const pop = (heap: HeapNode[]): HeapNode | undefined => {
+  if (!heap.length) return undefined;
+  const first = heap[0];
+  const last = heap.pop()!;
+  if (heap.length) {
+    let index = 0;
+    while (true) {
+      const left = index * 2 + 1;
+      const right = left + 1;
+      if (left >= heap.length) break;
+      const child =
+        right < heap.length && heap[right].cost < heap[left].cost
+          ? right
+          : left;
+      if (heap[child].cost >= last.cost) break;
+      heap[index] = heap[child];
+      index = child;
+    }
+    heap[index] = last;
+  }
+  return first;
+};
+
+const nearestWater = (
+  position: Position,
+  rows: number,
+  collisionAt: (position: Position) => boolean,
+): Position | undefined => {
+  const originX = ((Math.round(position.x) % WORLD_MAP_COLUMNS) + WORLD_MAP_COLUMNS) % WORLD_MAP_COLUMNS;
+  const originY = Math.round(position.y);
+
+  for (let radius = 0; radius <= 16; radius += 1) {
+    for (let dy = -radius; dy <= radius; dy += 1) {
+      for (let dx = -radius; dx <= radius; dx += 1) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== radius) continue;
+        const x = (originX + dx + WORLD_MAP_COLUMNS) % WORLD_MAP_COLUMNS;
+        const y = originY + dy;
+        if (y < 0 || y >= rows) continue;
+        if (!collisionAt({ x, y })) return { x, y };
+      }
+    }
+  }
+  return undefined;
+};
+
+const heuristic = (x: number, y: number, end: Position) => {
+  const rawX = Math.abs(end.x - x);
+  const dx = Math.min(rawX, WORLD_MAP_COLUMNS - rawX);
+  const dy = Math.abs(end.y - y);
+  const diagonal = Math.min(dx, dy);
+  return dx + dy + (Math.SQRT2 - 2) * diagonal;
+};
+
+/**
+ * Finds a navigable route across the original world tilemap.
+ * Land collision is checked for every tile; diagonal corner-cutting is forbidden.
+ */
+export const findSeaRoute = (
+  start: Position,
+  end: Position,
+  rows: number,
+  collisionAt: (position: Position) => boolean,
+): Position[] | undefined => {
+  const from = nearestWater(start, rows, collisionAt);
+  const to = nearestWater(end, rows, collisionAt);
+  if (!from || !to) return undefined;
+
+  const total = WORLD_MAP_COLUMNS * rows;
+  const startIndex = from.y * WORLD_MAP_COLUMNS + from.x;
+  const endIndex = to.y * WORLD_MAP_COLUMNS + to.x;
+  if (startIndex === endIndex) return [start, to, end];
+
+  const costs = new Float64Array(total);
+  costs.fill(Number.POSITIVE_INFINITY);
+  const parents = new Int32Array(total);
+  parents.fill(-1);
+  const closed = new Uint8Array(total);
+  const heap: HeapNode[] = [];
+
+  costs[startIndex] = 0;
+  push(heap, {
+    index: startIndex,
+    cost: heuristic(from.x, from.y, to),
+  });
+
+  const directions = [
+    [-1, 0, 1], [1, 0, 1], [0, -1, 1], [0, 1, 1],
+    [-1, -1, Math.SQRT2], [1, -1, Math.SQRT2],
+    [-1, 1, Math.SQRT2], [1, 1, Math.SQRT2],
+  ];
+  let visited = 0;
+
+  while (heap.length && visited < 500000) {
+    const current = pop(heap)!;
+    if (closed[current.index]) continue;
+    closed[current.index] = 1;
+    visited += 1;
+
+    if (current.index === endIndex) {
+      const path: Position[] = [];
+      let index = endIndex;
+      while (index !== -1) {
+        path.push({
+          x: index % WORLD_MAP_COLUMNS,
+          y: Math.floor(index / WORLD_MAP_COLUMNS),
+        });
+        if (index === startIndex) break;
+        index = parents[index];
+      }
+      if (path[path.length - 1].x !== from.x || path[path.length - 1].y !== from.y) {
+        return undefined;
+      }
+      path.reverse();
+      return [start, ...path, end];
+    }
+
+    const x = current.index % WORLD_MAP_COLUMNS;
+    const y = Math.floor(current.index / WORLD_MAP_COLUMNS);
+    const currentCost = costs[current.index];
+
+    for (const [dx, dy, stepCost] of directions) {
+      const nextX = (x + dx + WORLD_MAP_COLUMNS) % WORLD_MAP_COLUMNS;
+      const nextY = y + dy;
+      if (nextY < 0 || nextY >= rows) continue;
+      const next = { x: nextX, y: nextY };
+      if (closed[nextY * WORLD_MAP_COLUMNS + nextX] || collisionAt(next)) continue;
+
+      if (dx !== 0 && dy !== 0) {
+        if (
+          collisionAt({ x: (x + dx + WORLD_MAP_COLUMNS) % WORLD_MAP_COLUMNS, y }) ||
+          collisionAt({ x, y: nextY })
+        ) continue;
+      }
+
+      const nextIndex = nextY * WORLD_MAP_COLUMNS + nextX;
+      const nextCost = currentCost + stepCost;
+      if (nextCost >= costs[nextIndex]) continue;
+      costs[nextIndex] = nextCost;
+      parents[nextIndex] = current.index;
+      push(heap, {
+        index: nextIndex,
+        cost: nextCost + heuristic(nextX, nextY, to),
+      });
+    }
+  }
+
+  return undefined;
+};
+
+export const getPositionAlongSeaRoute = (
+  route: Position[],
+  progress: number,
+): Position => {
+  if (route.length < 2) return route[0] || { x: 0, y: 0 };
+  const segments: number[] = [];
+  let total = 0;
+
+  for (let i = 1; i < route.length; i += 1) {
+    const dx = getFromToAccountingForWrapAround(route[i - 1].x, route[i].x);
+    const dy = route[i].y - route[i - 1].y;
+    const length = Math.hypot(dx, dy);
+    segments.push(length);
+    total += length;
+  }
+
+  let remaining = Math.max(0, Math.min(1, progress)) * total;
+  for (let i = 0; i < segments.length; i += 1) {
+    if (remaining <= segments[i] || i === segments.length - 1) {
+      const fraction = segments[i] === 0 ? 0 : remaining / segments[i];
+      const dx = getFromToAccountingForWrapAround(route[i].x, route[i + 1].x);
+      return {
+        x: ((route[i].x + dx * fraction) % WORLD_MAP_COLUMNS + WORLD_MAP_COLUMNS) % WORLD_MAP_COLUMNS,
+        y: route[i].y + (route[i + 1].y - route[i].y) * fraction,
+      };
+    }
+    remaining -= segments[i];
+  }
+  return route[route.length - 1];
+};
