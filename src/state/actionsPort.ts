@@ -469,8 +469,14 @@ export const advanceTradeVoyages = () => {
       : [...outboundRoute].reverse();
     const routeLength = getSeaRouteLength(route);
     voyage.routeLength = routeLength;
-    const distanceTravelled = Math.max(0, voyage.distanceTravelled ?? 0);
-    const position = voyage.position ?? route[0];
+    const legacyProgress = voyage.travelDays > 0
+      ? Math.max(0, Math.min(1, voyage.elapsedDays / voyage.travelDays))
+      : 0;
+    const distanceTravelled = Math.max(
+      0,
+      voyage.distanceTravelled ?? legacyProgress * routeLength,
+    );
+    const position = voyage.position ?? getPositionAtSeaRouteDistance(route, distanceTravelled);
     const seaArea = getSeaArea(position);
 
     if (
