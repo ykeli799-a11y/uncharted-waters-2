@@ -10,6 +10,7 @@ import { getAvailableSpace, getPlayerFleet } from '../../state/selectorsFleet';
 import { getTradePrice, tradeGoods, TradeGoodId } from '../../data/tradeGoods';
 import { regularPorts } from '../../data/portData';
 import { getPortData } from '../../game/port/portUtils';
+import { t } from '../../i18n/zhHant';
 
 const buttonClass =
   'px-4 py-2 m-1 border-2 border-[#6b4b2b] bg-[#ead7a5] text-black text-xl disabled:opacity-40';
@@ -56,8 +57,8 @@ export default function TradeMarket() {
             <div className="flex flex-wrap items-center justify-between border-b-2 border-[#8a7048] pb-3 mb-3">
               <div className="text-2xl font-bold">船隊貿易中心</div>
               <div>現金：{state.gold.toLocaleString()} 金幣</div>
-              <div>根據地：{getPortData(basePortId).name}</div>
-              <div>目前港口：{currentPort.name}</div>
+              <div>根據地：{t(getPortData(basePortId).name)}</div>
+              <div>目前港口：{t(currentPort.name)}</div>
             </div>
             <div className="flex gap-2 mb-3">
               <button className={buttonClass} onClick={() => setTab('buy')}>採購商品</button>
@@ -146,7 +147,7 @@ export default function TradeMarket() {
                         onChange={(event) => setDestinationPortId(event.target.value)}
                       >
                         {regularPorts.map((port, index) => (
-                          <option value={String(index + 1)} key={port.name}>
+                          <option value={String(index + 1)} key={t(port.name)}>
                             {port.name}
                           </option>
                         ))}
@@ -170,14 +171,14 @@ export default function TradeMarket() {
                       const ship = fleet[voyage.shipNumber];
                       return (
                         <div className="border-b border-[#9a825b] py-2" key={voyage.shipNumber}>
-                          {ship?.name || '船隻'}：{voyage.status === 'outbound' ? '航向' : '返航'} {destination.name}，
+                          {ship?.name || '船隻'}：{voyage.status === 'outbound' ? '航向' : '返航'} {t(destination.name)}，
                           {voyage.elapsedDays}/{voyage.travelDays} 天；目前收入 {voyage.revenue.toLocaleString()}
                         </div>
                       );
                     })}
                     {state.tradeReports.map((report, index) => (
                       <div className="border-b border-[#9a825b] py-2" key={report.completedAt + report.shipName + index}>
-                        {report.shipName} 往返 {report.destinationName}：成本 {report.purchaseCost.toLocaleString()}，
+                        {report.shipName} 往返 {t(report.destinationName)}：成本 {report.purchaseCost.toLocaleString()}，
                         銷售收入 {report.revenue.toLocaleString()}，
                         <strong className={report.profit >= 0 ? 'text-green-800' : 'text-red-700'}>
                           {report.profit >= 0 ? '利潤' : '虧損'} {Math.abs(report.profit).toLocaleString()}
