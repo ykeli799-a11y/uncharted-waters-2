@@ -15,6 +15,7 @@ import Popover from './common/Popover';
 import Items from './Items';
 import Mates from './Mates';
 import { t } from '../i18n/zhHant';
+import { SAVED_STATE_KEY } from '../constants';
 
 interface Props {
   portId: string | null;
@@ -70,7 +71,21 @@ export default function Left({
           </Popover>
         </div>
       )}
-      <div className="p-5 text-right">
+      <div className="p-5 text-right space-y-3">
+        <button
+          type="button"
+          className="w-full border-2 border-[#6b4b2b] bg-[#ead7a5] px-3 py-2 text-sm font-bold text-[#34271d] shadow hover:bg-[#d9bd80] active:translate-y-px"
+          onClick={() => {
+            const confirmed = window.confirm(
+              '確定要重新開始遊戲嗎？目前進度、船隊與貿易紀錄都會清除。',
+            );
+            if (!confirmed) return;
+            window.localStorage.removeItem(SAVED_STATE_KEY);
+            window.location.reload();
+          }}
+        >
+          重新開始
+        </button>
         <Sound portId={portId} buildingId={buildingId} />
       </div>
     </div>
