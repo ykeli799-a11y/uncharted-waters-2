@@ -119,8 +119,26 @@ const loadSavedState = (): SavedState => {
         : undefined;
 
     // A partially written or older save must never prevent the game from booting.
+    const activeVoyages = Array.isArray(candidate.tradeVoyages)
+      ? candidate.tradeVoyages.filter(
+          (voyage) =>
+            voyage &&
+            typeof voyage === 'object' &&
+            Number.isFinite(voyage.shipNumber) &&
+            typeof voyage.destinationPortId === 'string' &&
+            Number.isFinite(voyage.elapsedDays) &&
+            Number.isFinite(voyage.travelDays) &&
+            voyage.travelDays > 0,
+        )
+      : [];
+    const restoredPortId =
+      candidate.portId === null && activeVoyages.length > 0
+        ? candidate.tradeBasePortId || activeVoyages[0].originPortId || '1'
+        : candidate.portId;
+
     return {
       ...candidate,
+      portId: restoredPortId,
       fleets: {
         ...fleets,
         ...savedFleets,
@@ -139,18 +157,7 @@ const loadSavedState = (): SavedState => {
           : {},
       items: Array.isArray(candidate.items) ? candidate.items : [],
       mates: Array.isArray(candidate.mates) ? candidate.mates : [],
-      tradeVoyages: Array.isArray(candidate.tradeVoyages)
-        ? candidate.tradeVoyages.filter(
-            (voyage) =>
-              voyage &&
-              typeof voyage === 'object' &&
-              Number.isFinite(voyage.shipNumber) &&
-              typeof voyage.destinationPortId === 'string' &&
-              Number.isFinite(voyage.elapsedDays) &&
-              Number.isFinite(voyage.travelDays) &&
-              voyage.travelDays > 0,
-          )
-        : [],
+      tradeVoyages: activeVoyages,
       tradeReports: Array.isArray(candidate.tradeReports)
         ? candidate.tradeReports
         : [],
