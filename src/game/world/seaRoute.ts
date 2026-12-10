@@ -39,26 +39,32 @@ const pop = (heap: HeapNode[]): HeapNode | undefined => {
   return first;
 };
 
-const nearestWater = (
+const nearestWaterCandidates = (
   position: Position,
   rows: number,
   collisionAt: (position: Position) => boolean,
-): Position | undefined => {
+): Array<{ position: Position; distance: number }> => {
   const originX = ((Math.round(position.x) % WORLD_MAP_COLUMNS) + WORLD_MAP_COLUMNS) % WORLD_MAP_COLUMNS;
   const originY = Math.round(position.y);
+  const candidates: Array<{ position: Position; distance: number }> = [];
 
-  for (let radius = 0; radius <= 48; radius += 1) {
-    for (let dy = -radius; dy <= radius; dy += 1) {
-      for (let dx = -radius; dx <= radius; dx += 1) {
-        if (Math.max(Math.abs(dx), Math.abs(dy)) !== radius) continue;
-        const x = (originX + dx + WORLD_MAP_COLUMNS) % WORLD_MAP_COLUMNS;
-        const y = originY + dy;
-        if (y < 0 || y >= rows) continue;
-        if (!collisionAt({ x, y })) return { x, y };
-      }
+  // A port marker can be surrounded by several separate-looking water
+  // pockets (especially around rivers and narrow straits). Do not commit to
+  // the first nearby water tile: it may be an isolated pocket.
+  for (let dy = -48; dy <= 48; dy += 1) {
+    for (let dx = -48; dx <= 48; dx += 1) {
+      const x = (originX + dx + WORLD_MAP_COLUMNS) % WORLD_MAP_COLUMNS;
+      const y = originY + dy;
+      if (y < 0 || y >= rows) continue;
+      if (collisionAt({ x, y })) continue;
+      candidates.push({
+        position: { x, y },
+        distance: Math.hypot(dx, dy),
+      });
     }
   }
-  return undefined;
+
+  return candidates.sort((a, b) => a.distance - b.distance);
 };
 
 const heuristic = (x: number, y: number, end: Position) => {
@@ -79,14 +85,16 @@ export const findSeaRoute = (
   rows: number,
   collisionAt: (position: Position) => boolean,
 ): Position[] | undefined => {
-  const from = nearestWater(start, rows, collisionAt);
-  const to = nearestWater(end, rows, collisionAt);
-  if (!from || !to) return undefined;
+  const fromCandidates = nearestWaterCandidates(start, rows, collisionAt);
+  const toCandidates = nearestWaterCandidates(end, rows, collisionAt);
+  if (!fromCandidates.length || !toCandidates.length) return undefined;
 
   const total = WORLD_MAP_COLUMNS * rows;
-  const startIndex = from.y * WORLD_MAP_COLUMNS + from.x;
-  const endIndex = to.y * WORLD_MAP_COLUMNS + to.x;
-  if (startIndex === endIndex) return [start, to, end];
+  const targetIndices = new Uint8Array(total);
+  for (const candidate of toCandidates) {
+    const { x, y } = candidate.position;
+    targetIndices[y * WORLD_MAP_COLUMNS + x] = 1;
+  }
 
   const costs = new Float64Array(total);
   costs.fill(Number.POSITIVE_INFINITY);
@@ -95,41 +103,50 @@ export const findSeaRoute = (
   const closed = new Uint8Array(total);
   const heap: HeapNode[] = [];
 
-  costs[startIndex] = 0;
-  push(heap, {
-    index: startIndex,
-    cost: heuristic(from.x, from.y, to),
-  });
+  // Multi-source A*: seed every nearby water tile. This allows the search to
+  // bypass a nearest-but-isolated inlet and use another valid coastal opening.
+  for (const candidate of fromCandidates) {
+    const { x, y } = candidate.position;
+    const index = y * WORLD_MAP_COLUMNS + x;
+    if (candidate.distance >= costs[index]) continue;
+    costs[index] = candidate.distance;
+    push(heap, {
+      index,
+      cost: candidate.distance + Math.max(
+        0,
+        heuristic(x, y, end) - 48 * Math.SQRT2,
+      ),
+    });
+  }
 
-  const directions = [
-    [-1, 0, 1], [1, 0, 1], [0, -1, 1], [0, 1, 1],
-    [-1, -1, Math.SQRT2], [1, -1, Math.SQRT2],
-    [-1, 1, Math.SQRT2], [1, 1, Math.SQRT2],
-  ];
   let visited = 0;
-
   while (heap.length && visited < total) {
     const current = pop(heap)!;
     if (closed[current.index]) continue;
     closed[current.index] = 1;
     visited += 1;
 
-    if (current.index === endIndex) {
+    if (targetIndices[current.index]) {
       const path: Position[] = [];
-      let index = endIndex;
+      let index = current.index;
       while (index !== -1) {
         path.push({
           x: index % WORLD_MAP_COLUMNS,
           y: Math.floor(index / WORLD_MAP_COLUMNS),
         });
-        if (index === startIndex) break;
         index = parents[index];
       }
-      if (path[path.length - 1].x !== from.x || path[path.length - 1].y !== from.y) {
-        return undefined;
-      }
       path.reverse();
-      return path;
+      const first = path[0];
+      const last = path[path.length - 1];
+      if (!first || !last) return undefined;
+      return [
+        start,
+        ...(first.x === start.x && first.y === start.y ? [] : [first]),
+        ...path.slice(1, -1),
+        ...(last.x === end.x && last.y === end.y ? [] : [last]),
+        end,
+      ];
     }
 
     const x = current.index % WORLD_MAP_COLUMNS;
@@ -141,7 +158,8 @@ export const findSeaRoute = (
       const nextY = y + dy;
       if (nextY < 0 || nextY >= rows) continue;
       const next = { x: nextX, y: nextY };
-      if (closed[nextY * WORLD_MAP_COLUMNS + nextX] || collisionAt(next)) continue;
+      const nextIndex = nextY * WORLD_MAP_COLUMNS + nextX;
+      if (closed[nextIndex] || collisionAt(next)) continue;
 
       if (dx !== 0 && dy !== 0) {
         if (
@@ -150,14 +168,16 @@ export const findSeaRoute = (
         ) continue;
       }
 
-      const nextIndex = nextY * WORLD_MAP_COLUMNS + nextX;
       const nextCost = currentCost + stepCost;
       if (nextCost >= costs[nextIndex]) continue;
       costs[nextIndex] = nextCost;
       parents[nextIndex] = current.index;
       push(heap, {
         index: nextIndex,
-        cost: nextCost + heuristic(nextX, nextY, to),
+        cost: nextCost + Math.max(
+          0,
+          heuristic(nextX, nextY, end) - 48 * Math.SQRT2,
+        ),
       });
     }
   }
