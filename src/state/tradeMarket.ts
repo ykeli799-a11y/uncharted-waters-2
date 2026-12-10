@@ -52,9 +52,11 @@ const hash = (value: string): number => {
 
 const createPortMarket = (portId: string) => {
   const port = getPortData(portId);
+  const marketId = port.isSupplyPort ? '1' : port.marketId;
+  const industryId = port.isSupplyPort ? '1' : port.industryId;
   const specialties = new Set<TradeGoodId>([
-    ...(marketSpecialties[port.marketId] || []),
-    ...(industrySpecialties[port.industryId] || []),
+    ...(marketSpecialties[marketId] || []),
+    ...(industrySpecialties[industryId] || []),
     ...(portSpecialties[portId] || []),
   ]);
   const entries: Record<string, { stock: number; capacity: number; specialty: boolean }> = {};
