@@ -88,14 +88,15 @@ export const findSeaRoute = (
   const endIndex = to.y * WORLD_MAP_COLUMNS + to.x;
   if (startIndex === endIndex) return [start, to, end];
 
-  const costs = new Float64Array(total);
-  costs.fill(Number.POSITIVE_INFINITY);
-  const parents = new Int32Array(total);
-  parents.fill(-1);
-  const closed = new Uint8Array(total);
+  // A failed coastal connection must not make a phone browser explore
+  // the entire 2.3-million-tile world map on the main thread.
+  const MAX_VISITED_NODES = 30000;
+  const costs = new Map<number, number>();
+  const parents = new Map<number, number>();
+  const closed = new Set<number>();
   const heap: HeapNode[] = [];
 
-  costs[startIndex] = 0;
+  costs.set(startIndex, 0);
   push(heap, {
     index: startIndex,
     cost: heuristic(from.x, from.y, to),
@@ -108,10 +109,10 @@ export const findSeaRoute = (
   ];
   let visited = 0;
 
-  while (heap.length && visited < total) {
+  while (heap.length && visited < Math.min(total, MAX_VISITED_NODES)) {
     const current = pop(heap)!;
-    if (closed[current.index]) continue;
-    closed[current.index] = 1;
+    if (closed.has(current.index)) continue;
+    closed.add(current.index);
     visited += 1;
 
     if (current.index === endIndex) {
@@ -123,7 +124,7 @@ export const findSeaRoute = (
           y: Math.floor(index / WORLD_MAP_COLUMNS),
         });
         if (index === startIndex) break;
-        index = parents[index];
+        index = parents.get(index) ?? -1;
       }
       if (path[path.length - 1].x !== from.x || path[path.length - 1].y !== from.y) {
         return undefined;
@@ -141,7 +142,7 @@ export const findSeaRoute = (
       const nextY = y + dy;
       if (nextY < 0 || nextY >= rows) continue;
       const next = { x: nextX, y: nextY };
-      if (closed[nextY * WORLD_MAP_COLUMNS + nextX] || collisionAt(next)) continue;
+      if (closed.has(nextY * WORLD_MAP_COLUMNS + nextX) || collisionAt(next)) continue;
 
       if (dx !== 0 && dy !== 0) {
         if (
@@ -152,9 +153,9 @@ export const findSeaRoute = (
 
       const nextIndex = nextY * WORLD_MAP_COLUMNS + nextX;
       const nextCost = currentCost + stepCost;
-      if (nextCost >= costs[nextIndex]) continue;
-      costs[nextIndex] = nextCost;
-      parents[nextIndex] = current.index;
+      if (nextCost >= (costs.get(nextIndex) ?? Number.POSITIVE_INFINITY)) continue;
+      costs.set(nextIndex, nextCost);
+      parents.set(nextIndex, current.index);
       push(heap, {
         index: nextIndex,
         cost: nextCost + heuristic(nextX, nextY, to),
