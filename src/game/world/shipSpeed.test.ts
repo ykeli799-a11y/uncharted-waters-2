@@ -163,7 +163,7 @@ describe('getShipSpeed', () => {
   test('is capped at 30 after captain modifiers', () => {
     const fast = getShipSpeed(
       { id: '1', cargo: [], crew: 5 },
-      { navigationLevel: 90, stats: { seamanship: 100 } } as Sailor,
+      { navigationLevel: 90, stats: { seamanship: 1000 } } as Sailor,
       0,
       { direction: 0, speed: 7 },
     );
