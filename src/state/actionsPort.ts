@@ -429,7 +429,8 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string)
     destinationPortId,
     status: 'outbound',
     elapsedDays: 0,
-    travelDays: 0,
+    // Kept positive for compatibility with older save validators; never used as an ETA.
+    travelDays: Math.max(1, Math.ceil(routeLength)),
     position: route[0],
     distanceTravelled: 0,
     routeLength,
@@ -501,7 +502,16 @@ export const advanceTradeVoyages = () => {
     const sailor = mate ? getSailor(mate.sailorId) : undefined;
     const captain = sailor || {
       navigationLevel: 0,
-      stats: { seamanship: 50 },
+      stats: {
+        leadership: 0,
+        seamanship: 50,
+        knowledge: 0,
+        intuition: 0,
+        courage: 0,
+        swordplay: 0,
+        charm: 0,
+        luck: 0,
+      },
     };
     const shipSpeed = getShipSpeed(ship, captain, heading, wind);
     const currentFactor = currentAlongHeading(current.direction, heading, current.speed);
