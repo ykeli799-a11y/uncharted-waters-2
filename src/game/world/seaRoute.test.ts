@@ -43,4 +43,18 @@ describe('sea route planning', () => {
     expect(route).toBeDefined();
     expect(route!.length).toBeLessThan(8);
   });
+  test('advances by physical distance and reports the actual route heading', () => {
+    const route = [
+      { x: 10, y: 10 },
+      { x: 11, y: 10 },
+      { x: 12, y: 10 },
+      { x: 12, y: 11 },
+    ];
+
+    expect(getSeaRouteLength(route)).toBe(3);
+    expect(getPositionAtSeaRouteDistance(route, 0.5)).toEqual({ x: 10.5, y: 10 });
+    expect(getPositionAtSeaRouteDistance(route, 2.5)).toEqual({ x: 12, y: 10.5 });
+    expect(getSeaRouteHeading(route, 0.5)).toBe(2);
+    expect(getSeaRouteHeading(route, 2.5)).toBe(4);
+  });
 });
