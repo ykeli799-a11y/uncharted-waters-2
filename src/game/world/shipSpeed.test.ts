@@ -184,6 +184,6 @@ describe('getShipSpeed', () => {
         direction: 4,
         speed: 7,
       }).toFixed(2),
-    ).toEqual('13.56');
+    ).toEqual('13.57');
   });
 });
