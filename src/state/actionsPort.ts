@@ -354,6 +354,42 @@ export const recruitCrew = (amount: number) => {
 };
 
 
+
+export const autoSupplyShip = (shipNumber: number) => {
+  const ship = getPlayerFleetShip(shipNumber);
+  if (!ship || state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber)) return;
+
+  const minimumCrew = shipData[ship.id].minimumCrew;
+  const crewNeeded = Math.max(0, minimumCrew - ship.crew);
+  const crewCost = crewNeeded * CREW_COST;
+  if (crewNeeded > 0 && state.gold >= crewCost) {
+    ship.crew += crewNeeded;
+    state.gold -= crewCost;
+  }
+  if (ship.crew <= 0) return;
+
+  const addProvision = (provision: 'water' | 'food') => {
+    const existing = ship.cargo.find((item) => item.type === provision);
+    const current = existing?.quantity ?? 0;
+    const needed = Math.max(0, ship.crew - current);
+    const space = Math.max(0, getAvailableSpace(shipNumber));
+    const affordable = provision === 'food' ? Math.floor(state.gold / provisionCost.food) : needed;
+    const quantity = Math.min(needed, space, affordable);
+    if (quantity <= 0) return;
+    if (existing) existing.quantity += quantity;
+    else ship.cargo.push({ type: provision, quantity });
+    if (provision === 'food') state.gold -= quantity * provisionCost.food;
+  };
+  addProvision('water');
+  addProvision('food');
+};
+
+export const autoSupplyFleetAtHome = () => {
+  if (state.portId !== (state.tradeBasePortId || '1')) return;
+  getPlayerFleet().forEach((_, index) => autoSupplyShip(index));
+  updateGeneral();
+};
+
 export const buyTradeGood = (
   shipNumber: number,
   goodId: TradeGoodId,
@@ -627,6 +663,7 @@ export const advanceTradeVoyages = () => {
       // The ship has physically returned and sold its second cargo at home.
       state.portId = voyage.originPortId;
       state.buildingId = '1';
+      autoSupplyShip(voyage.shipNumber);
     }
   });
 
