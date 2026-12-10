@@ -43,20 +43,26 @@ const start = async () => {
 
   const loop = () => {
     if (state.portId !== null) {
-      // Use the exact same frame clock as open-sea sailing. One world tick
-      // occurs whenever the 67ms movement interval completes, regardless of
-      // whether the player is in the harbor, inside a building, or at sea.
-      PercentNextMove.update();
-      if (PercentNextMove.get() === 0 && state.tradeVoyages.length > 0) {
-        worldTimeTick();
-      }
       if (!state.port) {
         state.port = createPort(state.portId);
       }
 
       if (state.buildingId === null) {
+        // The port scene updates PercentNextMove itself. Do not update the
+        // shared clock here as well, or the second update skips character
+        // movement on nearly every frame and makes directional input stutter.
         state.port.update();
+        if (PercentNextMove.get() === 0 && state.tradeVoyages.length > 0) {
+          worldTimeTick();
+        }
         state.port.draw();
+      } else {
+        // Building screens do not run the port scene update, so advance the
+        // shared clock here to keep dispatched ships moving at the same rate.
+        PercentNextMove.update();
+        if (PercentNextMove.get() === 0 && state.tradeVoyages.length > 0) {
+          worldTimeTick();
+        }
       }
 
       // Each dispatched ship gets its own canvas, camera and world renderer.
