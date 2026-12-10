@@ -7,19 +7,37 @@ import { Provisions, Ship } from '../game/world/fleets';
 import { minutesUntilNextMorning } from '../interface/interfaceUtils';
 import type { QuestId } from '../interface/quest/questData';
 import { getAvailableSpace, getPlayerFleet, getPlayerFleetShip } from './selectorsFleet';
+import getSailor from '../data/sailorData';
 import { itemData, ItemId } from '../data/itemData';
 import { TradeGoodId, tradeGoods, getTradePrice } from '../data/tradeGoods';
 import { getPortData } from '../game/port/portUtils';
 import type { TradeVoyage, TradeReport } from './state';
-import { getFromToAccountingForWrapAround } from '../game/world/sharedUtils';
+
 import { START_DATE } from '../constants';
 import { getCurrent, getIsSummer, getSeaArea, getWind } from '../game/world/windCurrent';
-import { getSailingSpeedFactor } from '../game/world/voyagePhysics';
+import getShipSpeed from '../game/world/shipSpeed';
 import createMap from '../map';
-import { findSeaRoute, getPositionAlongSeaRoute } from '../game/world/seaRoute';
+import { findSeaRoute, getPositionAtSeaRouteDistance, getSeaRouteHeading, getSeaRouteLength } from '../game/world/seaRoute';
 
 let tradeSeaMap: ReturnType<typeof createMap> | undefined;
 const tradeSeaRoutes = new Map<string, ReturnType<typeof findSeaRoute>>();
+const getTradeSeaRoute = (originPortId: string, destinationPortId: string) => {
+  const routeKey = `${originPortId}:${destinationPortId}`;
+  if (!tradeSeaRoutes.has(routeKey)) {
+    tradeSeaMap = tradeSeaMap || createMap([0, 0]);
+    tradeSeaRoutes.set(routeKey, findSeaRoute(
+      getPortData(originPortId).position,
+      getPortData(destinationPortId).position,
+      tradeSeaMap.tilemapRows,
+      tradeSeaMap.collisionAt,
+    ));
+  }
+  return tradeSeaRoutes.get(routeKey);
+};
+const currentAlongHeading = (direction: number, heading: number, strength: number) => {
+  const alignment = Math.cos(((direction - heading) * Math.PI) / 4);
+  return Math.max(0.55, Math.min(1.35, 1 + alignment * strength * 0.035));
+};
 
 export const updateGeneral = () => {
   updateInterface.general({
@@ -396,11 +414,10 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string)
   const from = getPortData(basePortId);
   const to = getPortData(destinationPortId);
   if (from.isSupplyPort || to.isSupplyPort) return false;
-  const distance = Math.hypot(
-    getFromToAccountingForWrapAround(from.position.x, to.position.x),
-    to.position.y - from.position.y,
-  );
-  const travelDays = Math.max(1, Math.ceil(distance / 65));
+  const route = getTradeSeaRoute(basePortId, destinationPortId);
+  if (!route || route.length < 2) return false;
+  const routeLength = getSeaRouteLength(route);
+  if (!Number.isFinite(routeLength) || routeLength <= 0) return false;
   const purchaseCost = goods.reduce((total, item) => {
     const id = item.type as TradeGoodId;
     return total + getTradePrice(id, from.marketId, from.economy, false) * item.quantity;
@@ -412,7 +429,10 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string)
     destinationPortId,
     status: 'outbound',
     elapsedDays: 0,
-    travelDays,
+    travelDays: 0,
+    position: route[0],
+    distanceTravelled: 0,
+    routeLength,
     purchaseCost,
     revenue: 0,
     speedFactor: 1,
@@ -438,38 +458,20 @@ export const advanceTradeVoyages = () => {
   let interfaceNeedsUpdate = false;
 
   state.tradeVoyages.forEach((voyage) => {
-    // The route is only the destination order. Actual travel time is determined
-    // by this ship's design, crew, cargo, damage, wind and current at sea.
     const ship = state.fleets['1'].ships[voyage.shipNumber];
     if (!ship) return;
 
-    const origin = getPortData(voyage.originPortId).position;
-    const destination = getPortData(voyage.destinationPortId).position;
-    const outboundProgress = Math.max(0, Math.min(1, voyage.elapsedDays / voyage.travelDays));
-    const routeProgress = voyage.status === 'outbound' ? outboundProgress : 1 - outboundProgress;
-    const routeKey = `${voyage.originPortId}:${voyage.destinationPortId}`;
-    if (!tradeSeaRoutes.has(routeKey)) {
-      tradeSeaMap = tradeSeaMap || createMap([0, 0]);
-      const foundRoute = findSeaRoute(
-        origin,
-        destination,
-        tradeSeaMap.tilemapRows,
-        tradeSeaMap.collisionAt,
-      );
-      tradeSeaRoutes.set(routeKey, foundRoute);
-    }
-    const seaRoute = tradeSeaRoutes.get(routeKey);
-    const sailingRoute = seaRoute && voyage.status === 'returning'
-      ? [...seaRoute].reverse()
-      : seaRoute;
-    const samplePosition = sailingRoute
-      ? getPositionAlongSeaRoute(sailingRoute, outboundProgress)
-      : {
-          x: origin.x + getFromToAccountingForWrapAround(origin.x, destination.x) * routeProgress,
-          y: origin.y + (destination.y - origin.y) * routeProgress,
-        };
-    const dx = getFromToAccountingForWrapAround(origin.x, destination.x);
-    const seaArea = getSeaArea(samplePosition);
+    const outboundRoute = getTradeSeaRoute(voyage.originPortId, voyage.destinationPortId);
+    if (!outboundRoute || outboundRoute.length < 2) return;
+    const route = voyage.status === 'outbound'
+      ? outboundRoute
+      : [...outboundRoute].reverse();
+    const routeLength = getSeaRouteLength(route);
+    voyage.routeLength = routeLength;
+    const distanceTravelled = Math.max(0, voyage.distanceTravelled ?? 0);
+    const position = voyage.position ?? route[0];
+    const seaArea = getSeaArea(position);
+
     if (
       voyage.weatherArea !== seaArea ||
       state.timePassed % 240 === 0 ||
@@ -485,6 +487,7 @@ export const advanceTradeVoyages = () => {
       voyage.currentSpeed = current.speed;
       voyage.currentDirection = current.direction;
     }
+
     const wind = {
       direction: voyage.windDirection ?? 0,
       speed: voyage.windSpeed ?? 0,
@@ -493,21 +496,33 @@ export const advanceTradeVoyages = () => {
       direction: voyage.currentDirection ?? 0,
       speed: voyage.currentSpeed ?? 0,
     };
-    const direction = voyage.status === 'outbound' ? 1 : -1;
-    const headingLength = Math.hypot(dx, destination.y - origin.y) || 1;
-    const heading = {
-      x: (dx / headingLength) * direction,
-      y: ((destination.y - origin.y) / headingLength) * direction,
+    const heading = getSeaRouteHeading(route, distanceTravelled);
+    const mate = state.mates.find(({ role }) => role === voyage.shipNumber);
+    const sailor = mate ? getSailor(mate.sailorId) : undefined;
+    const captain = sailor || {
+      navigationLevel: 0,
+      stats: { seamanship: 50 },
     };
-    const speedFactor = getSailingSpeedFactor(ship, wind, current, heading);
-    voyage.speedFactor = speedFactor;
-    voyage.elapsedDays += (20 / 1440) * speedFactor;
-    if (voyage.elapsedDays < voyage.travelDays) return;
+    const shipSpeed = getShipSpeed(ship, captain, heading, wind);
+    const currentFactor = currentAlongHeading(current.direction, heading, current.speed);
+
+    // The game's 20-minute world tick moves this ship by its real sailing
+    // speed (same speed/40 scale as direct player control). Destination is
+    // only a route request; it never supplies an ETA or progress percentage.
+    const nextDistance = Math.min(
+      routeLength,
+      distanceTravelled + (shipSpeed * currentFactor) / 40,
+    );
+    voyage.distanceTravelled = nextDistance;
+    voyage.position = getPositionAtSeaRouteDistance(route, nextDistance);
+    voyage.speedFactor = shipSpeed * currentFactor;
+    voyage.elapsedDays = nextDistance / Math.max(routeLength, 1);
+
+    if (nextDistance < routeLength) return;
 
     if (voyage.status === 'outbound') {
-      const ship = state.fleets['1'].ships[voyage.shipNumber];
       const destination = getPortData(voyage.destinationPortId);
-      if (!ship || destination.isSupplyPort) return;
+      if (destination.isSupplyPort) return;
 
       ship.cargo = ship.cargo.filter((item) => {
         if (!(item.type in tradeGoods)) return true;
@@ -520,12 +535,12 @@ export const advanceTradeVoyages = () => {
       state.gold += voyage.revenue;
       voyage.status = 'returning';
       voyage.elapsedDays = 0;
+      voyage.distanceTravelled = 0;
+      voyage.position = route[route.length - 1];
+      voyage.weatherArea = undefined;
       interfaceNeedsUpdate = true;
     } else {
-      const ship = state.fleets['1'].ships[voyage.shipNumber];
       const destination = getPortData(voyage.destinationPortId);
-      if (!ship) return;
-
       completed.push({
         shipName: ship.name,
         destinationName: destination.name,
@@ -543,16 +558,14 @@ export const advanceTradeVoyages = () => {
   }
 
   const activeVoyages = state.tradeVoyages.filter(
-    (voyage) => voyage.status !== 'returning' || voyage.elapsedDays < voyage.travelDays,
+    (voyage) => voyage.status !== 'returning' ||
+      (voyage.distanceTravelled ?? 0) < (voyage.routeLength ?? Number.POSITIVE_INFINITY),
   );
 
   if (activeVoyages.length !== state.tradeVoyages.length) {
     interfaceNeedsUpdate = true;
   }
-
   state.tradeVoyages = activeVoyages;
 
-  // Refresh React only when a ship arrives or a report is completed, not on
-  // every animation tick. The canvas reads live voyage progress directly.
   if (interfaceNeedsUpdate) updateGeneral();
 };
