@@ -32,7 +32,7 @@ export interface TradeVoyage {
   shipNumber: number;
   originPortId: string;
   destinationPortId: string;
-  status: 'outbound' | 'returning';
+  status: 'outbound' | 'atDestination' | 'returning';
   elapsedDays: number;
   travelDays: number;
   purchaseCost: number;
@@ -201,8 +201,12 @@ const state = {
     },
   ] as Mate[],
   ...savedState,
-  // Never restore an open dialog/building; resume at its containing port.
-  buildingId: null,
+  // Resume the destination market if a ship arrived and is waiting for return cargo.
+  buildingId: savedState.tradeVoyages?.some(
+    (voyage) => voyage.status === 'atDestination',
+  )
+    ? '1'
+    : null,
 } as State;
 
 export const saveState = (): boolean => {
