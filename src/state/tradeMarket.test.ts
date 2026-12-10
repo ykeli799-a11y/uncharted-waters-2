@@ -15,6 +15,7 @@ describe('port-specific trade markets', () => {
     const farEastSilk = getMarketQuote('95', 'silk');
 
     expect(lisbonWine.specialty).toBe(true);
+    expect(veniceWine.stock).toBeGreaterThanOrEqual(0);
     expect(farEastSilk.specialty).toBe(true);
     expect(state.tradeMarketStocks['1']).toBeDefined();
     expect(state.tradeMarketStocks['14']).toBeDefined();
