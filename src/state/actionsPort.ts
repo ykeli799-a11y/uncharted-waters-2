@@ -58,11 +58,6 @@ export const enterBuilding = (buildingId: string) => {
 };
 
 export const exitBuilding = (sleep = false) => {
-  if (state.buildingId === '1') {
-    const waitingVoyage = state.tradeVoyages.find((voyage) => voyage.status === 'atDestination');
-    clearMarketPriceSession(waitingVoyage?.destinationPortId ?? TRADE_HOME_PORT_ID);
-  }
-
   if (!sleep) {
     state.timePassed += sample([40, 60, 80]);
   } else {
