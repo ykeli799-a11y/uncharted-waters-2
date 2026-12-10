@@ -30,7 +30,7 @@ const getTradeSeaRoute = (originPortId: string, destinationPortId: string) => {
       getPortData(originPortId).position,
       getPortData(destinationPortId).position,
       tradeSeaMap.tilemapRows,
-      tradeSeaMap.collisionAt,
+      tradeSeaMap.seaCollisionAt,
     ));
   }
   return tradeSeaRoutes.get(routeKey);
