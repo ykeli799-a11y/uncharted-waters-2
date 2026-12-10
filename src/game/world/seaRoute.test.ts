@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { findSeaRoute, getPositionAlongSeaRoute } from './seaRoute';
+import { findSeaRoute, getPositionAlongSeaRoute, getPositionAtSeaRouteDistance, getSeaRouteHeading, getSeaRouteLength } from './seaRoute';
 
 describe('sea route planning', () => {
   test('routes around a land barrier instead of crossing it', () => {
