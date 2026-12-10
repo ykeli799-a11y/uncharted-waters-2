@@ -41,6 +41,7 @@ export interface TradeVoyage {
   windDirection?: number;
   currentSpeed?: number;
   currentDirection?: number;
+  weatherArea?: number;
 }
 
 export interface TradeReport {
