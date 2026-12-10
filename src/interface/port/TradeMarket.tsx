@@ -5,6 +5,7 @@ import state from '../../state/state';
 import {
   buyTradeGood,
   dispatchTradeShip,
+  dispatchTradeReturn,
   exitBuilding,
 } from '../../state/actionsPort';
 import { getAvailableSpace, getPlayerFleet } from '../../state/selectorsFleet';
@@ -32,14 +33,19 @@ export default function TradeMarket() {
   const [destinationPortId, setDestinationPortId] = useState('2');
   const [tab, setTab] = useState<'buy' | 'dispatch' | 'reports'>('buy');
   const fleet = getPlayerFleet();
-  const currentPortId = state.portId || state.tradeBasePortId || '1';
-  const currentPort = getPortData(currentPortId);
-  const basePortId = state.tradeBasePortId || currentPortId;
-  const atBase = currentPortId === basePortId;
-  const destinationPort = getPortData(destinationPortId);
   const selectedShip = fleet[shipNumber];
   const activeVoyage = state.tradeVoyages.find(
     (voyage) => voyage.shipNumber === shipNumber,
+  );
+  const atDestination = activeVoyage?.status === 'atDestination';
+  const currentPortId = atDestination
+    ? activeVoyage.destinationPortId
+    : state.portId || state.tradeBasePortId || '1';
+  const currentPort = getPortData(currentPortId);
+  const basePortId = state.tradeBasePortId || state.portId || currentPortId;
+  const atBase = currentPortId === basePortId;
+  const destinationPort = getPortData(
+    atDestination ? activeVoyage.originPortId : destinationPortId,
   );
 
   const refresh = () => setRefresh((value) => value + 1);
@@ -49,7 +55,10 @@ export default function TradeMarket() {
   };
 
   const dispatch = () => {
-    if (dispatchTradeShip(shipNumber, destinationPortId)) {
+    const dispatched = atDestination
+      ? dispatchTradeReturn(shipNumber)
+      : dispatchTradeShip(shipNumber, destinationPortId);
+    if (dispatched) {
       setTab('dispatch');
       refresh();
     }
@@ -59,7 +68,9 @@ export default function TradeMarket() {
     <BuildingWrapper
       buildingId="1"
       vendorMessageBox={{
-        body: '歡迎來到貿易市場。先購買貨物裝船，再派遣船隻前往其他港口自動出售並返航。',
+        body: atDestination
+          ? '船隻已抵達目的港並出售第一批貨物。請在此購買返航貨物，再命令船隻返回根據地。'
+          : '先在根據地購買貨物裝船。抵達目的港後會自動出售，接著可在當地購買第二批貨物返航。',
       }}
     >
       <div className="absolute left-[16px] top-[240px] w-[1240px]">
@@ -107,15 +118,15 @@ export default function TradeMarket() {
                   )}
                   {activeVoyage && (
                     <span className="text-red-700">
-                      {activeVoyage.status === 'outbound' ? '前往目的港' : '返回根據地'}：
+                      {activeVoyage.status === 'outbound' ? '前往目的港' : activeVoyage.status === 'atDestination' ? '已抵達，等待返航裝貨' : '返回根據地'}：
                       {Math.floor(activeVoyage.elapsedDays)}/{activeVoyage.travelDays} 天
                     </span>
                   )}
                 </div>
                 {tab === 'buy' && selectedShip && (
                   <>
-                    {!atBase && (
-                      <div className="text-red-700 mb-2">必須回到根據地才能採購及派遣船隻。</div>
+                    {!atBase && !atDestination && (
+                      <div className="text-red-700 mb-2">船隻航行中，抵達目的港後才能採購返航貨物。</div>
                     )}
                     <div className="mb-3">
                       購買數量：
@@ -133,7 +144,7 @@ export default function TradeMarket() {
                             <span>{good.name}　{price.toLocaleString()}／單位</span>
                             <button
                               className={buttonClass}
-                              disabled={!atBase || !!activeVoyage || quantity > getAvailableSpace(shipNumber) || price * quantity > state.gold}
+                              disabled={(!atBase && !atDestination) || (!!activeVoyage && !atDestination) || quantity > getAvailableSpace(shipNumber) || price * quantity > state.gold}
                               onClick={() => buy(good.id)}
                             >
                               裝船購買
@@ -156,7 +167,7 @@ export default function TradeMarket() {
                 )}
                 {tab === 'dispatch' && selectedShip && (
                   <div className="space-y-3">
-                    <div>選擇目的港，船隻將依照船速與海況實際航行，抵達後出售全部貿易貨物，再自動返航。</div>
+                    <div>{atDestination ? '第一批貨物已在目的港自動售出。請先在「採購商品」頁籤購買返航貨物，再按下方按鈕讓船隻依照實際船速與海況返航。' : '選擇目的港，船隻將依照船速與海況實際航行；抵達後自動出售第一批貨物，並開啟當地市場供你採購返航貨物。'}</div>
                     <label className="block">
                       目的港：
                       <select
@@ -208,13 +219,16 @@ export default function TradeMarket() {
                     </div>
                     <button
                       className={buttonClass}
-                      disabled={!atBase || !!activeVoyage || !selectedShip.cargo.some((item) => item.type in tradeGoods) || destinationPortId === basePortId || destinationPort.isSupplyPort}
+                      disabled={atDestination
+                        ? !selectedShip.cargo.some((item) => item.type in tradeGoods)
+                        : !atBase || !!activeVoyage || !selectedShip.cargo.some((item) => item.type in tradeGoods) || destinationPortId === basePortId || destinationPort.isSupplyPort}
                       onClick={dispatch}
                     >
-                      派遣自動貿易
+                      {atDestination ? '裝貨完成，派船返航' : '派遣前往目的港'}
                     </button>
-                    {!atBase && <div className="text-red-700">主角目前不在根據地，無法派遣。</div>}
-                    {activeVoyage && <div>船隻正在執行航線，請等待返航。</div>}
+                    {!atBase && !atDestination && <div className="text-red-700">船隻尚未抵達目的港，暫時不能派遣返航。</div>}
+                    {activeVoyage?.status === 'outbound' && <div>船隻正在前往目的港。</div>}
+                    {activeVoyage?.status === 'returning' && <div>船隻正在載貨返航。</div>}
                   </div>
                 )}
                 {tab === 'reports' && (
