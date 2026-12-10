@@ -129,7 +129,7 @@ export default function TradeMarket() {
                       <div className="text-red-700 mb-2">船隻航行中，抵達目的港後才能採購返航貨物。</div>
                     )}
                     <div className="mb-2 text-sm text-[#76552d]">
-                      同一港口停留採購期間，單價固定不變；可分次購買，庫存會即時減少，但離開市場或派船後，下一次進港報價才依累計交易量調整。
+                      同一港口停留採購期間，單價固定不變；可分次購買，庫存會即時減少，但派船離港後，下一次採購行程才依累計交易量調整報價。
                     </div>
                     <div className="mb-3">
                       購買數量：
