@@ -73,7 +73,7 @@ const createWorld = (canvasId = 'camera') => {
             getPortData(activeVoyage.originPortId).position,
             getPortData(activeVoyage.destinationPortId).position,
             map.tilemapRows,
-            map.collisionAt,
+            map.seaCollisionAt,
           );
         }
       } else {
