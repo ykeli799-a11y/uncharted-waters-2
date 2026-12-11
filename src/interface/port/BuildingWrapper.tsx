@@ -19,6 +19,7 @@ interface Props {
   menu?: ReactNode;
   menu2?: ReactNode;
   dark?: boolean;
+  hideVendorMessageBox?: boolean;
   children?: ReactNode;
 }
 
@@ -28,6 +29,7 @@ export default function BuildingWrapper(props: Props) {
     vendorMessageBox,
     characterMessageBox = null,
     dark = false,
+    hideVendorMessageBox = false,
     children,
   } = props;
   let { menu, menu2 } = props;
@@ -61,10 +63,12 @@ export default function BuildingWrapper(props: Props) {
         }}
         data-test="building"
       >
-        <VendorMessageBox
-          buildingId={buildingId}
-          messageBox={messageBoxes[0]}
-        />
+        {!hideVendorMessageBox && (
+          <VendorMessageBox
+            buildingId={buildingId}
+            messageBox={messageBoxes[0]}
+          />
+        )}
         <CharacterMessageBox messageBox={messageBoxes[1]} position={1} />
         <CharacterMessageBox messageBox={messageBoxes[2]} position={2} />
         {!!menu && (
