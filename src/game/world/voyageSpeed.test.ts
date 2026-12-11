@@ -7,7 +7,7 @@ vi.mock('./voyagePhysics', () => ({
   getSailingSpeedFactor: (...args: unknown[]) => sailingFactorMock(...args),
 }));
 
-import { getVoyageSpeed, VOYAGE_SPEED_RULES } from './voyageSpeed';
+import { getVoyageSpeed } from './voyageSpeed';
 
 const ship = { id: 'test', name: 'Test', crew: 5, cargo: [], durability: 100 } as Ship;
 const captain = { navigationLevel: 1, stats: { seamanship: 75 } } as Sailor;
