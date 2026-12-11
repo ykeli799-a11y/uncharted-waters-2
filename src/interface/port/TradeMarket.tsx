@@ -282,26 +282,29 @@ export default function TradeMarket() {
                       <div className="text-sm mb-2">
                         各港口有獨立庫存與特產；缺貨商品無法採購。價格會隨庫存與每日行情波動，售價為目前預估收購價。
                       </div>
-                      <div className="grid grid-cols-[minmax(0,1fr)_6rem_6rem] gap-1 border-b border-[#9a825b] pb-1 font-bold text-base">
-                        <span>商品</span>
-                        <span>出發港買價</span>
-                        <span>預估價差</span>
+                      <div className="max-w-[850px]">
+                        <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-2 border-b border-[#9a825b] pb-1 font-bold text-base">
+                          <span>商品／出發港買價</span>
+                          <span>預估價差</span>
+                        </div>
+                        {Object.values(tradeGoods).map((good) => {
+                          const originBuy = getMarketQuote(currentPortId, good.id).price;
+                          const destinationQuote = getMarketQuote(effectiveDestinationPortId, good.id);
+                          const destinationSell = getMarketQuote(effectiveDestinationPortId, good.id, true).price;
+                          const margin = destinationSell - originBuy;
+                          return (
+                            <div key={good.id} className="grid grid-cols-[minmax(0,1fr)_6rem] gap-2 border-b border-[#c5b18a] py-1 text-base">
+                              <span className="min-w-0">
+                                {good.name}{destinationQuote.specialty ? ' ★' : ''}
+                                <span className="ml-3 text-sm text-[#76552d]">買價 {originBuy.toLocaleString()}</span>
+                              </span>
+                              <strong className={margin >= 0 ? 'text-green-800' : 'text-red-700'}>
+                                {destinationQuote.available ? (margin > 0 ? '+' : '') + margin.toLocaleString() : '—'}
+                              </strong>
+                            </div>
+                          );
+                        })}
                       </div>
-                      {Object.values(tradeGoods).map((good) => {
-                        const originBuy = getMarketQuote(currentPortId, good.id).price;
-                        const destinationQuote = getMarketQuote(effectiveDestinationPortId, good.id);
-                        const destinationSell = getMarketQuote(effectiveDestinationPortId, good.id, true).price;
-                        const margin = destinationSell - originBuy;
-                        return (
-                          <div key={good.id} className="grid grid-cols-[minmax(0,1fr)_6rem_6rem] gap-1 border-b border-[#c5b18a] py-1 text-base">
-                            <span>{good.name}{destinationQuote.specialty ? ' ★' : ''}</span>
-                            <span>{originBuy.toLocaleString()}</span>
-                            <strong className={margin >= 0 ? 'text-green-800' : 'text-red-700'}>
-                              {destinationQuote.available ? (margin > 0 ? '+' : '') + margin.toLocaleString() : '—'}
-                            </strong>
-                          </div>
-                        );
-                      })}
                       {destinationPort.isSupplyPort && (
                         <div className="text-red-700 mt-2">此港口目前不開放船隊貿易。</div>
                       )}
