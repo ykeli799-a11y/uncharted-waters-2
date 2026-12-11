@@ -22,6 +22,7 @@ import { VendorMessageBoxType } from '../../quest/getMessageBoxes';
 import ShipyardShipInputName from './ShipyardShipInputName';
 import { canAfford, getUsedShips } from '../../../state/selectors';
 import { t } from '../../../i18n/zhHant';
+import gameState from '../../../state/state';
 
 const shipyardOptions = [
   'New Ship',
@@ -71,7 +72,7 @@ export default function Shipyard() {
   let children: ReactNode;
 
   if (option === 'New Ship') {
-    const port = getPortData(state.portId || '1');
+    const port = getPortData(gameState.portId || '1');
 
     menu2 = (
       <BuildingMenu
