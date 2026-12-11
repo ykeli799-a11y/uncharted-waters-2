@@ -4,10 +4,12 @@ import type { Velocity } from '../../state/state';
 import type { Ship } from './fleets';
 import getShipSpeed from './shipSpeed';
 
-// One shared policy for every dispatched vessel. Adding ships never requires
-// adding ship-number-specific speed rules.
+// Trade voyages run at a deliberately reduced simulation scale. The original
+// sailing formula is retained for ship-to-ship differences, but its raw output
+// is too high for the slower, visible dispatch-trading loop.
 export const VOYAGE_SPEED_RULES = {
-  maximumKnots: 30,
+  maximumKnots: 15,
+  tradeSimulationSpeedFactor: 0.5,
   minimumDurabilityFactor: 0.35,
   maximumDurabilityFactor: 1,
   currentEffectPerStrength: 0.035,
@@ -45,9 +47,11 @@ export const getVoyageSpeed = (
   );
   const hullSpeed = getShipSpeed(ship, captain, heading, wind);
   const currentFactor = getCurrentSpeedFactor(current, heading);
+  const simulatedKnots =
+    hullSpeed *
+    durabilityFactor *
+    currentFactor *
+    VOYAGE_SPEED_RULES.tradeSimulationSpeedFactor;
 
-  return Math.min(
-    VOYAGE_SPEED_RULES.maximumKnots,
-    hullSpeed * durabilityFactor * currentFactor,
-  );
+  return Math.min(VOYAGE_SPEED_RULES.maximumKnots, simulatedKnots);
 };
