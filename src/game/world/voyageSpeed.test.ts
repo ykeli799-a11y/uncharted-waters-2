@@ -16,8 +16,9 @@ import { getCurrentSpeedFactor, getVoyageSpeed, VOYAGE_SPEED_RULES } from './voy
 const ship = { id: 'test', name: 'Test', crew: 5, cargo: [], durability: 100 } as Ship;
 const captain = { navigationLevel: 1, stats: { seamanship: 75 } } as Sailor;
 const calmWind = { direction: 0, speed: 0 };
+const noCurrent = { direction: 0, speed: 0 };
 
-describe('shared voyage speed policy', () => {
+describe('shared trade-voyage speed policy', () => {
   beforeEach(() => getShipSpeedMock.mockReset());
 
   test('applies a tail current as a bonus and a head current as resistance', () => {
@@ -27,7 +28,14 @@ describe('shared voyage speed policy', () => {
     expect(head).toBeLessThan(1);
   });
 
-  test('clamps the combined hull, durability and current result to the shared ceiling', () => {
+  test('halves raw ship speed for the slower trade simulation', () => {
+    getShipSpeedMock.mockReturnValue(20);
+    const speed = getVoyageSpeed(ship, captain, 0, calmWind, noCurrent);
+    expect(speed).toBe(10);
+    expect(VOYAGE_SPEED_RULES.tradeSimulationSpeedFactor).toBe(0.5);
+  });
+
+  test('caps every dispatched ship at 15 knots after weather and simulation scaling', () => {
     getShipSpeedMock.mockReturnValue(40);
     const speed = getVoyageSpeed(
       ship,
@@ -37,9 +45,10 @@ describe('shared voyage speed policy', () => {
       { direction: 0, speed: 10 },
     );
     expect(speed).toBe(VOYAGE_SPEED_RULES.maximumKnots);
+    expect(speed).toBe(15);
   });
 
-  test('uses the same calculation for a damaged ship without ship-number rules', () => {
+  test('applies durability and simulation scaling to damaged ships', () => {
     getShipSpeedMock.mockReturnValue(20);
     const damagedShip = { ...ship, durability: 50 };
     const speed = getVoyageSpeed(
@@ -47,8 +56,8 @@ describe('shared voyage speed policy', () => {
       captain,
       0,
       calmWind,
-      { direction: 4, speed: 0 },
+      noCurrent,
     );
-    expect(speed).toBe(10);
+    expect(speed).toBe(5);
   });
 });
