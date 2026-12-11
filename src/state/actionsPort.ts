@@ -3,6 +3,7 @@ import { sample } from '../utils';
 import state from './state';
 import { getUsedShips, isDay } from './selectors';
 import { shipData } from '../data/shipData';
+import { canBuildShip } from '../data/shipyardRules';
 import { Provisions, Ship } from '../game/world/fleets';
 import { minutesUntilNextMorning } from '../interface/interfaceUtils';
 import type { QuestId } from '../interface/quest/questData';
@@ -92,6 +93,25 @@ export const addShip = (ship: Omit<Ship, 'sailorId'>) => {
 };
 
 const USED_SHIP_DURABILITY = 0.85;
+
+export const buildNewShip = (id: string, shipName: string) => {
+  const port = state.portId ? getPortData(state.portId) : undefined;
+  const ship = shipData[id];
+
+  if (!port || port.isSupplyPort || !ship || !canBuildShip(id, port)) return false;
+  if (state.gold < ship.basePrice || !getAvailableSailorId()) return false;
+
+  state.gold -= ship.basePrice;
+  addShip({
+    id,
+    name: shipName,
+    crew: 0,
+    cargo: [],
+    durability: ship.durability,
+  });
+  updateGeneral();
+  return true;
+};
 
 export const buyUsedShip = (id: string, shipName: string) => {
   const usedShip = getUsedShips();
