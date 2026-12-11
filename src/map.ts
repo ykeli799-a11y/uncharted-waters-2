@@ -43,62 +43,16 @@ const createMap = (visibleArea: [number, number], portData?: PortData) => {
     tileset = Assets.images('portTilesets');
     collisionIndices = tilesets[portData.tileset].collisionIndices;
 
-    getTilesetOffset = (time: number) => {
-      let timeOffset: number;
-
-      if (time >= 240 && time < 480) {
-        timeOffset = 0;
-      } else if (time >= 480 && time < 960) {
-        timeOffset = 1;
-      } else if (time >= 960 && time < 1200) {
-        timeOffset = 2;
-      } else {
-        timeOffset = 3;
-      }
-
-      return timeOffset + portData.tileset * 4;
-    };
+    // Always use the daytime port tileset; the simulation clock still advances.
+    getTilesetOffset = () => portData.tileset * 4;
   } else {
     tilemapColumns = WORLD_MAP_COLUMNS;
     tilemapRows = 1080;
     tilemap = Assets.data('worldTilemap');
     tileset = Assets.images('worldTileset');
 
-    getTilesetOffset = (time: number) => {
-      let timeOffset: number;
-
-      if (time >= 480 && time < 960) {
-        // 08 to 16
-        timeOffset = 0;
-
-        if (time >= 840) {
-          timeOffset += (time - 840) / (120 / 6);
-        }
-      } else if (time >= 960 && time < 1200) {
-        // 16 to 20
-        timeOffset = 6;
-
-        if (time >= 1080) {
-          timeOffset += (time - 1080) / (120 / 10);
-        }
-      } else if (time >= 1200 || time < 240) {
-        // 20 to 04
-        timeOffset = 16;
-
-        if (time >= 120 && time < 240) {
-          timeOffset += (time - 120) / (120 / 6);
-        }
-      } else {
-        // 04 to 08
-        timeOffset = 22;
-
-        if (time >= 360) {
-          timeOffset += (time - 360) / (120 / 9);
-        }
-      }
-
-      return Math.floor(timeOffset);
-    };
+    // Always use the daytime world tileset, regardless of the simulation time.
+    getTilesetOffset = () => 0;
   }
 
   const tiles = ({ x, y }: Position) =>
