@@ -58,33 +58,58 @@ const hash = (value: string): number => {
   return result >>> 0;
 };
 
-const createPortMarket = (portId: string) => {
+const getPortSpecialties = (portId: string): Set<TradeGoodId> => {
   const port = getPortData(portId);
   const marketId = port.isSupplyPort ? '1' : port.marketId;
   const industryId = port.isSupplyPort ? '1' : port.industryId;
-  const specialties = new Set<TradeGoodId>([
+  return new Set<TradeGoodId>([
     ...(marketSpecialties[marketId] || []),
     ...(industrySpecialties[industryId] || []),
     ...(portSpecialties[portId] || []),
   ]);
+};
+
+const createMarketEntry = (
+  portId: string,
+  goodId: TradeGoodId,
+  specialties: Set<TradeGoodId>,
+) => {
+  const seed = hash(portId + ':' + goodId);
+  const specialty = specialties.has(goodId);
+  const capacity = specialty ? 180 + seed % 81 : 90 + seed % 61;
+  const stock = !specialty && seed % 9 === 0
+    ? 0
+    : specialty
+      ? Math.floor(capacity * (0.68 + (seed % 25) / 100))
+      : 12 + seed % 42;
+  return { stock, capacity, specialty };
+};
+
+const createPortMarket = (portId: string) => {
+  const specialties = getPortSpecialties(portId);
   const entries: Record<string, { stock: number; capacity: number; specialty: boolean }> = {};
   (Object.keys(tradeGoods) as TradeGoodId[]).forEach((goodId) => {
-    const seed = hash(`${portId}:${goodId}`);
-    const specialty = specialties.has(goodId);
-    const capacity = specialty ? 180 + seed % 81 : 90 + seed % 61;
-    const stock = !specialty && seed % 9 === 0
-      ? 0
-      : specialty
-        ? Math.floor(capacity * (0.68 + (seed % 25) / 100))
-        : 12 + seed % 42;
-    entries[goodId] = { stock, capacity, specialty };
+    entries[goodId] = createMarketEntry(portId, goodId, specialties);
   });
   state.tradeMarketStocks[portId] = entries;
   return entries;
 };
 
-const getPortMarket = (portId: string) =>
-  state.tradeMarketStocks[portId] || createPortMarket(portId);
+// Saves made before new trade goods were added contain only the old goods.
+// Migrate each port lazily, preserving every existing stock value and creating
+// deterministic starting stock only for goods absent from that save.
+const getPortMarket = (portId: string) => {
+  const market = state.tradeMarketStocks[portId] || createPortMarket(portId);
+  const specialties = getPortSpecialties(portId);
+  (Object.keys(tradeGoods) as TradeGoodId[]).forEach((goodId) => {
+    const entry = market[goodId];
+    if (!entry || !Number.isFinite(entry.stock) || !Number.isFinite(entry.capacity) || typeof entry.specialty !== 'boolean') {
+      market[goodId] = createMarketEntry(portId, goodId, specialties);
+    }
+  });
+  state.tradeMarketStocks[portId] = market;
+  return market;
+};
 
 // A port keeps each good's quoted unit price fixed for the entire shopping
 // session. Stock still decreases after every purchase, but prices are refreshed
