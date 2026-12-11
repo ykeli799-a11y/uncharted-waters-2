@@ -173,9 +173,12 @@ const loadSavedState = (): SavedState => {
       tradeReports: Array.isArray(candidate.tradeReports)
         ? candidate.tradeReports
         : [],
-      tradeMarketStocks: candidate.tradeMarketStocks && typeof candidate.tradeMarketStocks === 'object'
-        ? candidate.tradeMarketStocks
-        : {},
+      tradeMarketStocks:
+        candidate.tradeMarketStocks &&
+        typeof candidate.tradeMarketStocks === 'object' &&
+        !Array.isArray(candidate.tradeMarketStocks)
+          ? candidate.tradeMarketStocks
+          : {},
     };
   } catch {
     return {};

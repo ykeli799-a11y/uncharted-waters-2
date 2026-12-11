@@ -83,6 +83,19 @@ describe('port-specific trade markets', () => {
     expect(after).toBeGreaterThanOrEqual(before + 4);
   });
 
+  test('recovers when a saved port market is null or malformed', async () => {
+    const { default: state } = await import('./state');
+    const { getMarketQuote } = await import('./tradeMarket');
+
+    state.tradeMarketStocks['1'] = null as unknown as typeof state.tradeMarketStocks[string];
+
+    const quote = getMarketQuote('1', 'amber');
+
+    expect(Number.isFinite(quote.price)).toBe(true);
+    expect(Number.isFinite(quote.stock)).toBe(true);
+    expect(state.tradeMarketStocks['1'].amber).toBeDefined();
+  });
+
   test('migrates older saved markets when new trade goods are queried', async () => {
     const { default: state } = await import('./state');
     const { getMarketQuote } = await import('./tradeMarket');
