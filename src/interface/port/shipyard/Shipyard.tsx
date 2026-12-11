@@ -2,6 +2,7 @@ import { ReactNode, useState } from 'react';
 
 import BuildingMenu from '../../common/BuildingMenu';
 import {
+  buildNewShip,
   buyUsedShip,
   getAvailableSailorId,
   SELL_SHIP_MODIFIER,
@@ -9,6 +10,8 @@ import {
 } from '../../../state/actionsPort';
 import ShipyardShipBox from './ShipyardShipBox';
 import { shipData } from '../../../data/shipData';
+import { getPortData } from '../../../game/port/portUtils';
+import { canBuildShip, getShipyardRequirements } from '../../../data/shipyardRules';
 import {
   getPlayerFleet,
   getPlayerFleetShip,
@@ -31,7 +34,6 @@ const shipyardOptions = [
 type ShipyardOptions = (typeof shipyardOptions)[number];
 
 const shipyardDisabledOptions: ShipyardOptions[] = [
-  'New Ship',
   'Remodel',
   'Invest',
 ];
@@ -40,6 +42,7 @@ export default function Shipyard() {
   const { selectOption, back, next, state } = useBuilding<ShipyardOptions>();
 
   const [usedShipId, setUsedShipId] = useState<string>();
+  const [newShipId, setNewShipId] = useState<string>();
 
   const [selectedShipNumberToSell, setSelectedShipNumberToSell] =
     useState<number>();
@@ -66,6 +69,105 @@ export default function Shipyard() {
   let menu2: ReactNode;
 
   let children: ReactNode;
+
+  if (option === 'New Ship') {
+    const port = getPortData(state.portId || '1');
+
+    menu2 = (
+      <BuildingMenu
+        title="全船型建造"
+        options={Object.entries(shipData).map(([id, ship]) => {
+          const required = getShipyardRequirements(id);
+          const available = canBuildShip(id, port);
+          return {
+            label: `${t(ship.name)}（工業 ${required.industry}／商業 ${required.economy}）`,
+            value: id,
+            disabled: !available,
+          };
+        })}
+        onSelect={(id) => {
+          setNewShipId(id);
+          next();
+        }}
+        onCancel={back}
+        level2
+        hidden={step !== 0}
+      />
+    );
+
+    if (newShipId) {
+      const ship = shipData[newShipId];
+      const required = getShipyardRequirements(newShipId);
+
+      children = <ShipyardShipBox shipId={newShipId} />;
+
+      if (step === 1) {
+        vendorMessage = {
+          body: `建造需求：工業度 ${required.industry}、商業度 ${required.economy}。建造費用 ${ship.basePrice} 枚金幣。`,
+          acknowledge: next,
+        };
+      }
+
+      if (step === 2) {
+        vendorMessage = {
+          body: `確定建造${t(ship.name)}，支付 ${ship.basePrice} 枚金幣嗎？`,
+          confirm: {
+            yes: next,
+            no: () => {
+              setNewShipId(undefined);
+              back(2);
+            },
+          },
+        };
+      }
+
+      if (step === 3) {
+        if (!canBuildShip(newShipId, port)) {
+          vendorMessage = {
+            body: '本港的工業度或商業度不足，無法建造這種船。',
+            acknowledge: () => {
+              setNewShipId(undefined);
+              back(3);
+            },
+          };
+        } else if (!canAfford(ship.basePrice)) {
+          vendorMessage = {
+            body: '金幣不足，無法建造這艘船。',
+            acknowledge: () => {
+              setNewShipId(undefined);
+              back(3);
+            },
+          };
+        } else if (!getAvailableSailorId()) {
+          vendorMessage = {
+            body: '目前沒有可擔任這艘船船長的水手。',
+            acknowledge: () => {
+              setNewShipId(undefined);
+              back(3);
+            },
+          };
+        } else {
+          vendorMessage = {
+            body: '建造完成後，請替新船命名。',
+          };
+          children = (
+            <ShipyardShipInputName
+              onSubmit={(shipName) => {
+                const built = buildNewShip(newShipId, shipName);
+                setNewShipId(undefined);
+                back(3);
+                if (!built) updateGeneral();
+              }}
+              onCancel={() => {
+                setNewShipId(undefined);
+                back(3);
+              }}
+            />
+          );
+        }
+      }
+    }
+  }
 
   if (option === 'Used Ship') {
     const usedShips = getUsedShips();
