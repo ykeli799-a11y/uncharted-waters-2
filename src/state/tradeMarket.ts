@@ -11,10 +11,18 @@ export interface MarketQuote {
 }
 
 const marketSpecialties: Record<string, TradeGoodId[]> = {
-  '1': ['wine', 'cloth'], '2': ['grain', 'cloth'], '3': ['wine', 'salt'],
-  '4': ['salt', 'spices'], '5': ['cloth', 'spices'], '6': ['salt', 'spices'],
-  '7': ['grain', 'spices'], '8': ['grain', 'spices'], '9': ['spices', 'salt'],
-  '10': ['spices', 'cloth'], '11': ['cloth', 'spices'], '12': ['spices', 'tea'],
+  '1': ['wine', 'cloth', 'oliveOil'],
+  '2': ['amber', 'furs', 'grain'],
+  '3': ['wine', 'salt', 'oliveOil', 'marble'],
+  '4': ['salt', 'spices', 'dates'],
+  '5': ['cloth', 'spices', 'dates', 'rosewater'],
+  '6': ['salt', 'spices', 'ivory', 'ebony'],
+  '7': ['grain', 'spices', 'cacao', 'tobacco', 'leather'],
+  '8': ['grain', 'spices', 'cacao', 'silver', 'leather'],
+  '9': ['spices', 'salt', 'ivory', 'ebony', 'incense'],
+  '10': ['spices', 'cloth', 'dates', 'coffee', 'rosewater', 'incense'],
+  '11': ['cloth', 'spices', 'pepper', 'indigo', 'dyes'],
+  '12': ['spices', 'tea', 'pepper', 'cloves', 'nutmeg'],
   '13': ['silk', 'porcelain', 'tea'],
 };
 const portSpecialties: Record<string, TradeGoodId[]> = {
