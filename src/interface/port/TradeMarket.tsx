@@ -20,10 +20,62 @@ import { t } from '../../i18n/zhHant';
 const buttonClass =
   'px-4 py-2 m-1 border-2 border-[#6b4b2b] bg-[#ead7a5] text-black text-xl disabled:opacity-40';
 
+const tradeRegions = [
+  '北歐',
+  '地中海',
+  '非洲',
+  '新大陸',
+  '中東',
+  '印度',
+  '東南亞',
+  '東方',
+  '澳洲',
+] as const;
+type TradeRegion = (typeof tradeRegions)[number];
+
+const specialPortRegions: Record<string, TradeRegion> = {
+  Narvik: '北歐', Dikson: '北歐', Tiksi: '北歐',
+  Belgrade: '地中海', Korf: '地中海',
+  'Cape Town': '非洲', Tamatave: '非洲',
+  Lushun: '東方', Ezo: '東方',
+  Mindanao: '東南亞',
+  Leveque: '澳洲', Geelong: '澳洲', Moresby: '澳洲',
+  Wanganui: '澳洲', Suva: '澳洲', Guam: '澳洲',
+  Nome: '新大陸', 'Naalehu': '新大陸', Tahiti: '新大陸',
+  Juneau: '新大陸', Coppermine: '新大陸',
+  'Santa Barbara': '新大陸', Churchill: '新大陸',
+  'Callao': '新大陸', Valparaiso: '新大陸',
+  Mollendo: '新大陸', 'Cape Cod': '新大陸',
+  Montevideo: '新大陸', Forel: '新大陸',
+};
+
+const getTradeRegion = (port: (typeof regularPorts)[number]): TradeRegion => {
+  if (port.marketId === '2') return '北歐';
+  if (port.regionId === '2') return '新大陸';
+  if (port.regionId === '3' || port.regionId === '4' || port.marketId === '4' || port.marketId === '6' || port.marketId === '9') return '非洲';
+  if (port.regionId === '5') return '中東';
+  if (port.regionId === '6') return '印度';
+  if (port.regionId === '7') return '東南亞';
+  if (port.regionId === '8') return '東方';
+  if (port.marketId === '1' || port.marketId === '3' || port.marketId === '5') return '地中海';
+  return specialPortRegions[port.name] || '地中海';
+};
+
+const portsByTradeRegion = Object.fromEntries(
+  tradeRegions.map((region) => [
+    region,
+    regularPorts
+      .map((port, index) => ({ port, id: String(index + 1) }))
+      .filter(({ port }) => getTradeRegion(port) === region),
+  ]),
+) as Record<TradeRegion, { port: (typeof regularPorts)[number]; id: string }[]>;
+
+
 export default function TradeMarket() {
   const [, setRefresh] = useState(0);
   const [shipNumber, setShipNumber] = useState(0);
   const [destinationPortId, setDestinationPortId] = useState('2');
+  const [destinationRegion, setDestinationRegion] = useState<TradeRegion>('地中海');
   const [tab, setTab] = useState<'buy' | 'dispatch' | 'reports'>('buy');
   const [dispatchError, setDispatchError] = useState('');
   const fleet = getPlayerFleet();
@@ -195,17 +247,41 @@ export default function TradeMarket() {
                       {atDestination ? (
                         <strong className="ml-2">里斯本</strong>
                       ) : (
-                        <select
-                          className="ml-2 p-2 border border-black"
-                          value={destinationPortId}
-                          onChange={(event) => setDestinationPortId(event.target.value)}
-                        >
-                          {regularPorts.map((port, index) => (
-                            <option value={String(index + 1)} key={t(port.name)}>
-                              {t(port.name)}
-                            </option>
-                          ))}
-                        </select>
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          <label>
+                            區域：
+                            <select
+                              className="ml-2 p-2 border border-black"
+                              value={destinationRegion}
+                              onChange={(event) => {
+                                const nextRegion = event.target.value as TradeRegion;
+                                setDestinationRegion(nextRegion);
+                                const firstPort = portsByTradeRegion[nextRegion][0];
+                                if (firstPort) setDestinationPortId(firstPort.id);
+                              }}
+                            >
+                              {tradeRegions.map((region) => (
+                                <option value={region} key={region}>
+                                  {region}（{portsByTradeRegion[region].length}）
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <label>
+                            港口：
+                            <select
+                              className="ml-2 p-2 border border-black"
+                              value={destinationPortId}
+                              onChange={(event) => setDestinationPortId(event.target.value)}
+                            >
+                              {portsByTradeRegion[destinationRegion].map(({ port, id }) => (
+                                <option value={id} key={id}>
+                                  {t(port.name)}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        </div>
                       )}
                     </label>
                     <div className="border-2 border-[#9a825b] bg-[#f5e9c8] p-3">
