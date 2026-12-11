@@ -85,16 +85,6 @@ const createMarketEntry = (
   return { stock, capacity, specialty };
 };
 
-const createPortMarket = (portId: string) => {
-  const specialties = getPortSpecialties(portId);
-  const entries: Record<string, { stock: number; capacity: number; specialty: boolean }> = {};
-  (Object.keys(tradeGoods) as TradeGoodId[]).forEach((goodId) => {
-    entries[goodId] = createMarketEntry(portId, goodId, specialties);
-  });
-  state.tradeMarketStocks[portId] = entries;
-  return entries;
-};
-
 // Saves made before new trade goods were added contain only the old goods.
 // Migrate each port lazily, preserving every existing stock value and creating
 // deterministic starting stock only for goods absent from that save.
