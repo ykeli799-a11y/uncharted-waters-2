@@ -130,6 +130,7 @@ export default function TradeMarket() {
           ? '船隻已抵達目的港並出售第一批貨物。請在此購買返航貨物，再命令船隻返回根據地。'
           : '先在根據地購買貨物裝船。抵達目的港後會自動出售，接著可在當地購買第二批貨物返航。',
       }}
+      hideVendorMessageBox
     >
       <div className="absolute left-[16px] top-[240px] w-[1240px]">
         <MessageBox>
