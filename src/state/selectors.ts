@@ -11,11 +11,8 @@ import { t } from '../i18n/zhHant';
 
 export const getTimeOfDay = () => state.timePassed % 1440;
 
-export const isDay = () => {
-  const timeOfDay = getTimeOfDay();
-
-  return timeOfDay >= 240 && timeOfDay < 1200;
-};
+// Daylight is permanent; keep getTimeOfDay() unchanged for simulation systems.
+export const isDay = () => true;
 
 export const shouldUpdateWorldStatus = () => state.timePassed % 240 === 0;
 
