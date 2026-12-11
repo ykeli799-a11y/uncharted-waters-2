@@ -2,53 +2,86 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Ship } from './fleets';
 import type { Sailor } from '../../data/sailorData';
 
-const { getShipSpeedMock } = vi.hoisted(() => ({ getShipSpeedMock: vi.fn() }));
-vi.mock('./shipSpeed', () => ({
-  default: (...args: unknown[]) => getShipSpeedMock(...args),
+const { sailingFactorMock } = vi.hoisted(() => ({ sailingFactorMock: vi.fn() }));
+vi.mock('./voyagePhysics', () => ({
+  getSailingSpeedFactor: (...args: unknown[]) => sailingFactorMock(...args),
 }));
 
-vi.mock('../../data/shipData', () => ({
-  shipData: { test: { durability: 100 } },
-}));
-
-import { getCurrentSpeedFactor, getVoyageSpeed, VOYAGE_SPEED_RULES } from './voyageSpeed';
+import { getVoyageSpeed } from './voyageSpeed';
 
 const ship = { id: 'test', name: 'Test', crew: 5, cargo: [], durability: 100 } as Ship;
 const captain = { navigationLevel: 1, stats: { seamanship: 75 } } as Sailor;
 const calmWind = { direction: 0, speed: 0 };
+const noCurrent = { direction: 0, speed: 0 };
 
-describe('shared voyage speed policy', () => {
-  beforeEach(() => getShipSpeedMock.mockReset());
+describe('trade-voyage speed physics', () => {
+  beforeEach(() => sailingFactorMock.mockReset());
 
-  test('applies a tail current as a bonus and a head current as resistance', () => {
-    const tail = getCurrentSpeedFactor({ direction: 0, speed: 5 }, 0);
-    const head = getCurrentSpeedFactor({ direction: 4, speed: 5 }, 0);
-    expect(tail).toBeGreaterThan(1);
-    expect(head).toBeLessThan(1);
+  test('converts the normalized sailing multiplier into knots', () => {
+    sailingFactorMock.mockReturnValue(1);
+    expect(getVoyageSpeed(ship, captain, 0, calmWind, noCurrent)).toBeCloseTo(
+      8 * (0.9 + 0.003 + 0.075),
+    );
   });
 
-  test('clamps the combined hull, durability and current result to the shared ceiling', () => {
-    getShipSpeedMock.mockReturnValue(40);
+  test('passes the ship, wind, current and compass heading into ship physics', () => {
+    sailingFactorMock.mockReturnValue(1);
+    getVoyageSpeed(ship, captain, 2, calmWind, noCurrent);
+    expect(sailingFactorMock).toHaveBeenCalledWith(
+      ship,
+      calmWind,
+      noCurrent,
+      { x: 1, y: 0 },
+    );
+  });
+
+  test('high wind and a skilled captain no longer hit the legacy 25-to-30 knot ceiling', () => {
+    sailingFactorMock.mockReturnValue(1.85);
+    const expertCaptain = {
+      navigationLevel: 30,
+      stats: { seamanship: 100 },
+    } as Sailor;
     const speed = getVoyageSpeed(
       ship,
-      captain,
+      expertCaptain,
       0,
-      calmWind,
-      { direction: 0, speed: 10 },
+      { direction: 0, speed: 7 },
+      { direction: 0, speed: 7 },
     );
-    expect(speed).toBe(VOYAGE_SPEED_RULES.maximumKnots);
+    expect(speed).toBeCloseTo(8 * 1.85 * 1.09);
+    expect(speed).toBeLessThan(17);
   });
 
-  test('uses the same calculation for a damaged ship without ship-number rules', () => {
-    getShipSpeedMock.mockReturnValue(20);
-    const damagedShip = { ...ship, durability: 50 };
-    const speed = getVoyageSpeed(
-      damagedShip,
+  test('ship physics can reduce speed for damage, cargo and insufficient crew', () => {
+    sailingFactorMock.mockReturnValueOnce(1).mockReturnValueOnce(0.5);
+    const healthySpeed = getVoyageSpeed(ship, captain, 0, calmWind, noCurrent);
+    const impairedSpeed = getVoyageSpeed(
+      { ...ship, durability: 50, crew: 1, cargo: [{ type: 'grain', quantity: 80 }] },
       captain,
       0,
       calmWind,
-      { direction: 4, speed: 0 },
+      noCurrent,
     );
-    expect(speed).toBe(10);
+    expect(impairedSpeed).toBeLessThan(healthySpeed);
+  });
+
+  test('captain skill improves speed within a bounded range', () => {
+    sailingFactorMock.mockReturnValue(1);
+    const novice = getVoyageSpeed(
+      ship,
+      { navigationLevel: 0, stats: { seamanship: 40 } } as Sailor,
+      0,
+      calmWind,
+      noCurrent,
+    );
+    const expert = getVoyageSpeed(
+      ship,
+      { navigationLevel: 30, stats: { seamanship: 100 } } as Sailor,
+      0,
+      calmWind,
+      noCurrent,
+    );
+    expect(expert).toBeGreaterThan(novice);
+    expect(expert / novice).toBeLessThan(1.3);
   });
 });
