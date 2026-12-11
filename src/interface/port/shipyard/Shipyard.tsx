@@ -99,6 +99,7 @@ export default function Shipyard() {
     if (newShipId) {
       const ship = shipData[newShipId];
       const required = getShipyardRequirements(newShipId);
+      const canBuildHere = !port.isSupplyPort && canBuildShip(newShipId, port);
 
       children = <ShipyardShipBox shipId={newShipId} />;
 
@@ -123,7 +124,7 @@ export default function Shipyard() {
       }
 
       if (step === 3) {
-        if (!canBuildShip(newShipId, port)) {
+        if (!canBuildHere) {
           vendorMessage = {
             body: '本港的工業度或商業度不足，無法建造這種船。',
             acknowledge: () => {
@@ -154,10 +155,9 @@ export default function Shipyard() {
           children = (
             <ShipyardShipInputName
               onSubmit={(shipName) => {
-                const built = buildNewShip(newShipId, shipName);
+                buildNewShip(newShipId, shipName);
                 setNewShipId(undefined);
                 back(3);
-                if (!built) setNewShipId(undefined);
               }}
               onCancel={() => {
                 setNewShipId(undefined);
