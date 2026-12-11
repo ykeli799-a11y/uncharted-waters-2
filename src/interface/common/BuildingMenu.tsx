@@ -24,7 +24,7 @@ export default function BuildingMenu<T extends number | string>({
       data-test={!level2 ? 'menu' : 'menu2'}
     >
       <MessageBox>
-        <div className={level2 ? 'w-[280px]' : 'w-[208px]'}>
+        <div className={`${level2 ? 'w-[280px]' : 'w-[208px]'} max-h-[min(68vh,560px)] overflow-y-auto overscroll-contain touch-pan-y pr-1`}>
           {Boolean(title) && (
             <div className="text-center text-2xl py-2 mb-4 cursor-pointer bg-orange-200">
               {title}

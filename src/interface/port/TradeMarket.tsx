@@ -20,10 +20,46 @@ import { t } from '../../i18n/zhHant';
 const buttonClass =
   'px-4 py-2 m-1 border-2 border-[#6b4b2b] bg-[#ead7a5] text-black text-xl disabled:opacity-40';
 
+const tradeRegions = [
+  '北歐',
+  '地中海',
+  '非洲',
+  '新大陸',
+  '中東',
+  '印度',
+  '東南亞',
+  '東方',
+  '澳洲',
+] as const;
+type TradeRegion = (typeof tradeRegions)[number];
+
+const getTradeRegion = (port: (typeof regularPorts)[number]): TradeRegion => {
+  if (port.marketId === '2') return '北歐';
+  if (port.regionId === '2') return '新大陸';
+  if (port.regionId === '3' || port.regionId === '4' || port.marketId === '4' || port.marketId === '6' || port.marketId === '9') return '非洲';
+  if (port.regionId === '5') return '中東';
+  if (port.regionId === '6') return '印度';
+  if (port.regionId === '7') return '東南亞';
+  if (port.regionId === '8') return '東方';
+  if (port.marketId === '1' || port.marketId === '3' || port.marketId === '5') return '地中海';
+  return '地中海';
+};
+
+const portsByTradeRegion = Object.fromEntries(
+  tradeRegions.map((region) => [
+    region,
+    regularPorts
+      .map((port, index) => ({ port, id: String(index + 1) }))
+      .filter(({ port }) => getTradeRegion(port) === region),
+  ]),
+) as Record<TradeRegion, { port: (typeof regularPorts)[number]; id: string }[]>;
+
+
 export default function TradeMarket() {
   const [, setRefresh] = useState(0);
   const [shipNumber, setShipNumber] = useState(0);
   const [destinationPortId, setDestinationPortId] = useState('2');
+  const [destinationRegion, setDestinationRegion] = useState<TradeRegion>('地中海');
   const [tab, setTab] = useState<'buy' | 'dispatch' | 'reports'>('buy');
   const [dispatchError, setDispatchError] = useState('');
   const fleet = getPlayerFleet();
@@ -38,8 +74,9 @@ export default function TradeMarket() {
   const currentPort = getPortData(currentPortId);
   const basePortId = TRADE_HOME_PORT_ID;
   const atBase = currentPortId === basePortId;
+  const effectiveDestinationPortId = destinationPortId || basePortId;
   const destinationPort = getPortData(
-    atDestination ? TRADE_HOME_PORT_ID : destinationPortId,
+    atDestination ? TRADE_HOME_PORT_ID : effectiveDestinationPortId,
   );
 
   const refresh = () => setRefresh((value) => value + 1);
@@ -195,17 +232,47 @@ export default function TradeMarket() {
                       {atDestination ? (
                         <strong className="ml-2">里斯本</strong>
                       ) : (
-                        <select
-                          className="ml-2 p-2 border border-black"
-                          value={destinationPortId}
-                          onChange={(event) => setDestinationPortId(event.target.value)}
-                        >
-                          {regularPorts.map((port, index) => (
-                            <option value={String(index + 1)} key={t(port.name)}>
-                              {t(port.name)}
-                            </option>
-                          ))}
-                        </select>
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          <label>
+                            區域：
+                            <select
+                              className="ml-2 p-2 border border-black"
+                              value={destinationRegion}
+                              onChange={(event) => {
+                                const nextRegion = event.target.value as TradeRegion;
+                                setDestinationRegion(nextRegion);
+                                const firstPort = portsByTradeRegion[nextRegion][0];
+                                setDestinationPortId(firstPort?.id || '');
+                              }}
+                            >
+                              {tradeRegions.map((region) => (
+                                <option value={region} key={region}>
+                                  {region}（{portsByTradeRegion[region].length}）
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <label>
+                            港口：
+                            <select
+                              className="ml-2 p-2 border border-black"
+                              value={destinationPortId}
+                              disabled={portsByTradeRegion[destinationRegion].length === 0}
+                              onChange={(event) => setDestinationPortId(event.target.value)}
+                            >
+                              {portsByTradeRegion[destinationRegion].map(({ port, id }) => (
+                                <option value={id} key={id}>
+                                  {t(port.name)}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          {portsByTradeRegion[destinationRegion].length === 0 && (
+                            <div className="w-full text-red-700 text-base">
+                              此區目前沒有可派遣的貿易港口；澳洲等地的據點目前屬於補給港。
+                            </div>
+                          )}
+                        </div>
                       )}
                     </label>
                     <div className="border-2 border-[#9a825b] bg-[#f5e9c8] p-3">
@@ -223,9 +290,9 @@ export default function TradeMarket() {
                       </div>
                       {Object.values(tradeGoods).map((good) => {
                         const originBuy = getMarketQuote(currentPortId, good.id).price;
-                        const destinationQuote = getMarketQuote(destinationPortId, good.id);
+                        const destinationQuote = getMarketQuote(effectiveDestinationPortId, good.id);
                         const destinationBuy = destinationQuote.price;
-                        const destinationSell = getMarketQuote(destinationPortId, good.id, true).price;
+                        const destinationSell = getMarketQuote(effectiveDestinationPortId, good.id, true).price;
                         const margin = destinationSell - originBuy;
                         return (
                           <div key={good.id} className="grid grid-cols-4 gap-1 border-b border-[#c5b18a] py-1 text-base">
@@ -247,7 +314,7 @@ export default function TradeMarket() {
                       className={buttonClass}
                       disabled={atDestination
                         ? !selectedShip.cargo.some((item) => item.type in tradeGoods)
-                        : !atBase || !!activeVoyage || !selectedShip.cargo.some((item) => item.type in tradeGoods) || destinationPortId === basePortId || destinationPort.isSupplyPort}
+                        : !atBase || !!activeVoyage || !destinationPortId || !selectedShip.cargo.some((item) => item.type in tradeGoods) || destinationPortId === basePortId || destinationPort.isSupplyPort}
                       onClick={dispatch}
                     >
                       {atDestination ? '裝貨完成，派船返航' : '派遣前往目的港'}
