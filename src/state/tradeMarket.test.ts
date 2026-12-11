@@ -82,4 +82,22 @@ describe('port-specific trade markets', () => {
     const after = getMarketQuote('1', 'wine').stock;
     expect(after).toBeGreaterThanOrEqual(before + 4);
   });
+
+  test('migrates older saved markets when new trade goods are queried', async () => {
+    const { default: state } = await import('./state');
+    const { getMarketQuote } = await import('./tradeMarket');
+
+    state.tradeMarketStocks['1'] = {
+      wine: { stock: 73, capacity: 180, specialty: true },
+      grain: { stock: 21, capacity: 120, specialty: false },
+    };
+
+    const migratedQuote = getMarketQuote('1', 'amber');
+
+    expect(state.tradeMarketStocks['1'].wine.stock).toBe(73);
+    expect(state.tradeMarketStocks['1'].grain.stock).toBe(21);
+    expect(state.tradeMarketStocks['1'].amber).toBeDefined();
+    expect(Number.isFinite(migratedQuote.stock)).toBe(true);
+  });
+
 });
