@@ -99,7 +99,11 @@ const createPortMarket = (portId: string) => {
 // Migrate each port lazily, preserving every existing stock value and creating
 // deterministic starting stock only for goods absent from that save.
 const getPortMarket = (portId: string) => {
-  const market = state.tradeMarketStocks[portId] || createPortMarket(portId);
+  const savedMarket: unknown = state.tradeMarketStocks[portId];
+  const market: Record<string, { stock: number; capacity: number; specialty: boolean }> =
+    savedMarket && typeof savedMarket === 'object' && !Array.isArray(savedMarket)
+      ? savedMarket as Record<string, { stock: number; capacity: number; specialty: boolean }>
+      : {};
   const specialties = getPortSpecialties(portId);
   (Object.keys(tradeGoods) as TradeGoodId[]).forEach((goodId) => {
     const entry = market[goodId];
