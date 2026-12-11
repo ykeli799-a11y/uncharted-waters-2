@@ -23,7 +23,6 @@ const buttonClass =
 export default function TradeMarket() {
   const [, setRefresh] = useState(0);
   const [shipNumber, setShipNumber] = useState(0);
-  const [quantity, setQuantity] = useState(1);
   const [destinationPortId, setDestinationPortId] = useState('2');
   const [tab, setTab] = useState<'buy' | 'dispatch' | 'reports'>('buy');
   const [dispatchError, setDispatchError] = useState('');
@@ -45,8 +44,30 @@ export default function TradeMarket() {
 
   const refresh = () => setRefresh((value) => value + 1);
 
-  const buy = (goodId: TradeGoodId) => {
-    if (buyTradeGood(shipNumber, goodId, quantity)) refresh();
+  const fillCargo = () => {
+    if (!selectedShip || (!!activeVoyage && !atDestination) || (!atBase && !atDestination)) return;
+    const sellPortId = atDestination ? TRADE_HOME_PORT_ID : destinationPortId;
+    const candidates = Object.values(tradeGoods)
+      .map((good) => ({
+        id: good.id,
+        price: getMarketQuote(currentPortId, good.id).price,
+        stock: getMarketQuote(currentPortId, good.id).stock,
+        margin: getMarketQuote(sellPortId, good.id, true).price -
+          getMarketQuote(currentPortId, good.id).price,
+      }))
+      .filter((good) => good.stock > 0 && good.price > 0)
+      .sort((a, b) => b.margin - a.margin);
+    for (const good of candidates) {
+      const space = getAvailableSpace(shipNumber);
+      if (space <= 0 || state.gold <= 0) break;
+      const quantityToBuy = Math.min(
+        space,
+        good.stock,
+        Math.floor(state.gold / good.price),
+      );
+      if (quantityToBuy > 0) buyTradeGood(shipNumber, good.id, quantityToBuy);
+    }
+    refresh();
   };
 
   const dispatch = () => {
@@ -129,34 +150,27 @@ export default function TradeMarket() {
                       <div className="text-red-700 mb-2">船隻航行中，抵達目的港後才能採購返航貨物。</div>
                     )}
                     <div className="mb-2 text-sm text-[#76552d]">
-                      同一港口停留採購期間，單價固定不變；可分次購買，庫存會即時減少，但派船離港後，下一次採購行程才依累計交易量調整報價。
+                      按下一鍵裝滿艙，系統會依預估價差由高至低採購，並受港口庫存、剩餘艙位及現金限制；同一港口採購期間單價固定。
                     </div>
-                    <div className="mb-3">
-                      購買數量：
-                      <button className={buttonClass} onClick={() => setQuantity(Math.max(1, quantity - 1))}>－</button>
-                      <strong className="inline-block min-w-12 text-center">{quantity}</strong>
-                      <button className={buttonClass} onClick={() => setQuantity(Math.min(999, quantity + 1))}>＋</button>
-                    </div>
+                    <button
+                      className={buttonClass}
+                      disabled={(!atBase && !atDestination) || (!!activeVoyage && !atDestination) || getAvailableSpace(shipNumber) <= 0 || state.gold <= 0}
+                      onClick={fillCargo}
+                    >
+                      一鍵裝滿艙
+                    </button>
                     <div className="grid grid-cols-2 gap-2">
                       {Object.values(tradeGoods).map((good) => {
                         const quote = getMarketQuote(currentPortId, good.id);
-                        const price = quote.price;
                         return (
                           <div key={good.id} className="flex flex-wrap items-center justify-between border border-[#9a825b] p-2">
                             <span>
-                              {good.name}　單價 {price.toLocaleString()}
+                              {good.name}　單價 {quote.price.toLocaleString()}
                               <span className="ml-2 text-sm text-[#76552d]">
-                                本批總額 {(price * quantity).toLocaleString()}・{quote.specialty ? '港口特產' : '一般商品'}・庫存 {quote.stock}
+                                {quote.specialty ? '港口特產' : '一般商品'}・庫存 {quote.stock}
                                 {!quote.available ? '・缺貨' : ''}
                               </span>
                             </span>
-                            <button
-                              className={buttonClass}
-                              disabled={(!atBase && !atDestination) || (!!activeVoyage && !atDestination) || !quote.available || quantity > quote.stock || quantity > getAvailableSpace(shipNumber) || price * quantity > state.gold}
-                              onClick={() => buy(good.id)}
-                            >
-                              {quote.available ? '裝船購買' : '目前缺貨'}
-                            </button>
                           </div>
                         );
                       })}
@@ -201,11 +215,10 @@ export default function TradeMarket() {
                       <div className="text-sm mb-2">
                         各港口有獨立庫存與特產；缺貨商品無法採購。價格會隨庫存與每日行情波動，售價為目前預估收購價。
                       </div>
-                      <div className="grid grid-cols-5 gap-1 border-b border-[#9a825b] pb-1 font-bold text-base">
+                      <div className="grid grid-cols-4 gap-1 border-b border-[#9a825b] pb-1 font-bold text-base">
                         <span>商品</span>
                         <span>出發港採購</span>
                         <span>目的港採購</span>
-                        <span>目的港收購</span>
                         <span>預估價差</span>
                       </div>
                       {Object.values(tradeGoods).map((good) => {
@@ -215,11 +228,10 @@ export default function TradeMarket() {
                         const destinationSell = getMarketQuote(destinationPortId, good.id, true).price;
                         const margin = destinationSell - originBuy;
                         return (
-                          <div key={good.id} className="grid grid-cols-5 gap-1 border-b border-[#c5b18a] py-1 text-base">
+                          <div key={good.id} className="grid grid-cols-4 gap-1 border-b border-[#c5b18a] py-1 text-base">
                             <span>{good.name}{destinationQuote.specialty ? ' ★' : ''}</span>
                             <span>{originBuy.toLocaleString()}</span>
                             <span>{destinationQuote.available ? destinationBuy.toLocaleString() : '缺貨'}</span>
-                            <span>{destinationQuote.available ? destinationSell.toLocaleString() : '缺貨'}</span>
                             <strong className={margin >= 0 ? 'text-green-800' : 'text-red-700'}>
                               {destinationQuote.available ? (margin > 0 ? '+' : '') + margin.toLocaleString() : '—'}
                             </strong>
