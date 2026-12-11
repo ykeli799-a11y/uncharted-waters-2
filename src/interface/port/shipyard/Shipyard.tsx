@@ -78,7 +78,7 @@ export default function Shipyard() {
         title="全船型建造"
         options={Object.entries(shipData).map(([id, ship]) => {
           const required = getShipyardRequirements(id);
-          const available = canBuildShip(id, port);
+          const available = !port.isSupplyPort && canBuildShip(id, port);
           return {
             label: `${t(ship.name)}（工業 ${required.industry}／商業 ${required.economy}）`,
             value: id,
@@ -156,7 +156,7 @@ export default function Shipyard() {
                 const built = buildNewShip(newShipId, shipName);
                 setNewShipId(undefined);
                 back(3);
-                if (!built) updateGeneral();
+                if (!built) setNewShipId(undefined);
               }}
               onCancel={() => {
                 setNewShipId(undefined);
