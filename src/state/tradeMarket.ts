@@ -7,6 +7,7 @@ export interface MarketQuote {
   stock: number;
   capacity: number;
   specialty: boolean;
+  accepts: boolean;
   available: boolean;
 }
 
@@ -76,12 +77,10 @@ const createMarketEntry = (
 ) => {
   const seed = hash(portId + ':' + goodId);
   const specialty = specialties.has(goodId);
-  const capacity = specialty ? 180 + seed % 81 : 90 + seed % 61;
-  const stock = !specialty && seed % 9 === 0
-    ? 0
-    : specialty
-      ? Math.floor(capacity * (0.68 + (seed % 25) / 100))
-      : 12 + seed % 42;
+  const capacity = specialty ? 180 + seed % 81 : 0;
+  const stock = specialty
+    ? Math.floor(capacity * (0.68 + (seed % 25) / 100))
+    : 0;
   return { stock, capacity, specialty };
 };
 
@@ -97,7 +96,15 @@ const getPortMarket = (portId: string) => {
   const specialties = getPortSpecialties(portId);
   (Object.keys(tradeGoods) as TradeGoodId[]).forEach((goodId) => {
     const entry = market[goodId];
-    if (!entry || !Number.isFinite(entry.stock) || !Number.isFinite(entry.capacity) || typeof entry.specialty !== 'boolean') {
+    if (
+      !entry ||
+      !Number.isFinite(entry.stock) ||
+      !Number.isFinite(entry.capacity) ||
+      typeof entry.specialty !== 'boolean' ||
+      entry.specialty !== specialties.has(goodId)
+    ) {
+      // Old saves may contain every good at every port. Rebuild entries whose
+      // regional availability no longer matches the port's local production.
       market[goodId] = createMarketEntry(portId, goodId, specialties);
     }
   });
@@ -136,7 +143,8 @@ export const getMarketQuote = (portId: string, goodId: TradeGoodId, selling = fa
     stock: entry.stock,
     capacity: entry.capacity,
     specialty: entry.specialty,
-    available: entry.stock > 0,
+    accepts: entry.specialty,
+    available: entry.specialty && entry.stock > 0,
   };
 };
 
@@ -174,6 +182,7 @@ export const buyFromMarket = (portId: string, goodId: TradeGoodId, quantity: num
 export const sellToMarket = (portId: string, goodId: TradeGoodId, quantity: number): void => {
   if (!Number.isFinite(quantity) || quantity <= 0) return;
   const entry = getPortMarket(portId)[goodId];
+  if (!entry.specialty) return;
   entry.stock = Math.min(Math.floor(entry.capacity * 1.5), entry.stock + quantity);
 };
 
@@ -183,8 +192,8 @@ export const advanceTradeMarketDay = (): void => {
     if (port.isSupplyPort) return;
     (Object.keys(tradeGoods) as TradeGoodId[]).forEach((goodId) => {
       const entry = entries[goodId];
-      if (!entry) return;
-      const restock = entry.specialty ? 9 : 2;
+      if (!entry || !entry.specialty) return;
+      const restock = 9;
       const day = Math.floor(state.timePassed / 1440);
       const demand = hash(`${portId}:${goodId}:${day}`) % 5;
       entry.stock = Math.min(entry.capacity, Math.max(0, entry.stock + restock - demand));
