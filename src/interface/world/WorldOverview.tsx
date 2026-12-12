@@ -14,6 +14,7 @@ interface Props {
 
 const WORLD_MAP_ROWS = 1080;
 const TILE_SIZE = 32;
+const PARCHMENT = { red: 234, green: 215, blue: 165 };
 
 export default function WorldOverview({ onClose }: Props) {
   const mapCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -33,38 +34,54 @@ export default function WorldOverview({ onClose }: Props) {
     const markerContext = markerCanvas.getContext('2d');
     if (!mapContext || !markerContext) return undefined;
 
-    // Build a one-pixel-per-original-tile overview from the game's own
-    // worldTilemap and worldTileset. No replacement geography is introduced.
     const tilemap = Assets.data('worldTilemap');
     const tileset = Assets.images('worldTileset');
-    const tilesetContext = tileset.getContext('2d');
-    if (!tilesetContext) return undefined;
 
-    const tilesetPixels = tilesetContext.getImageData(
-      0,
-      0,
-      tileset.width,
-      tileset.height,
-    ).data;
-    const overview = mapContext.createImageData(
-      WORLD_MAP_COLUMNS,
-      WORLD_MAP_ROWS,
-    );
+    // Reduce each original 32x32 tile to one representative pixel using the
+    // browser's image resampling. This keeps the whole tile's color and alpha
+    // instead of sampling one possibly-transparent center pixel.
+    const tileCount = Math.floor(tileset.width / TILE_SIZE);
+    const reducedTileset = document.createElement('canvas');
+    reducedTileset.width = tileCount;
+    reducedTileset.height = 1;
+    const reducedContext = reducedTileset.getContext('2d', { willReadFrequently: true });
+    if (!reducedContext) return undefined;
+
+    reducedContext.imageSmoothingEnabled = true;
+    reducedContext.imageSmoothingQuality = 'high';
+    for (let tile = 0; tile < tileCount; tile += 1) {
+      reducedContext.drawImage(
+        tileset,
+        tile * TILE_SIZE,
+        0,
+        TILE_SIZE,
+        TILE_SIZE,
+        tile,
+        0,
+        1,
+        1,
+      );
+    }
+
+    const reducedPixels = reducedContext.getImageData(0, 0, tileCount, 1).data;
+    const overview = mapContext.createImageData(WORLD_MAP_COLUMNS, WORLD_MAP_ROWS);
     const overviewPixels = overview.data;
-    const fallbackPixel = 16 * tileset.width * 4 + 16 * 4;
 
+    // Transparent parts of the original tileset belong on the parchment map,
+    // not on a black opaque background.
     for (let index = 0; index < tilemap.length; index += 1) {
-      const tile = tilemap[index];
-      const sourceX = tile * TILE_SIZE + TILE_SIZE / 2;
-      const sourceY = TILE_SIZE / 2;
-      const sourcePixel =
-        sourceX < tileset.width
-          ? (sourceY * tileset.width + sourceX) * 4
-          : fallbackPixel;
+      const tile = tilemap[index] < tileCount ? tilemap[index] : 0;
+      const sourcePixel = tile * 4;
       const targetPixel = index * 4;
-      overviewPixels[targetPixel] = tilesetPixels[sourcePixel];
-      overviewPixels[targetPixel + 1] = tilesetPixels[sourcePixel + 1];
-      overviewPixels[targetPixel + 2] = tilesetPixels[sourcePixel + 2];
+      const alpha = reducedPixels[sourcePixel + 3] / 255;
+      const inverseAlpha = 1 - alpha;
+
+      overviewPixels[targetPixel] =
+        reducedPixels[sourcePixel] * alpha + PARCHMENT.red * inverseAlpha;
+      overviewPixels[targetPixel + 1] =
+        reducedPixels[sourcePixel + 1] * alpha + PARCHMENT.green * inverseAlpha;
+      overviewPixels[targetPixel + 2] =
+        reducedPixels[sourcePixel + 2] * alpha + PARCHMENT.blue * inverseAlpha;
       overviewPixels[targetPixel + 3] = 255;
     }
 
@@ -73,14 +90,8 @@ export default function WorldOverview({ onClose }: Props) {
     const shipSprites = Assets.images('worldShips');
 
     const drawMarkers = () => {
-      markerContext.clearRect(
-        0,
-        0,
-        WORLD_MAP_COLUMNS,
-        WORLD_MAP_ROWS,
-      );
+      markerContext.clearRect(0, 0, WORLD_MAP_COLUMNS, WORLD_MAP_ROWS);
 
-      // Original port coordinates are used for every city marker.
       regularPorts.forEach((port, index) => {
         const isHomePort = index === 0;
         markerContext.beginPath();
@@ -98,19 +109,12 @@ export default function WorldOverview({ onClose }: Props) {
         markerContext.stroke();
       });
 
-      // Supply ports also come from the original port data.
       supplyPorts.forEach((port) => {
         markerContext.beginPath();
         markerContext.fillStyle = '#9bd6e8';
         markerContext.strokeStyle = '#183b4a';
         markerContext.lineWidth = 2;
-        markerContext.arc(
-          port.position.x,
-          port.position.y,
-          4,
-          0,
-          Math.PI * 2,
-        );
+        markerContext.arc(port.position.x, port.position.y, 4, 0, Math.PI * 2);
         markerContext.fill();
         markerContext.stroke();
       });
@@ -190,7 +194,7 @@ export default function WorldOverview({ onClose }: Props) {
           關閉
         </button>
       </div>
-      <div className="relative mx-auto w-full overflow-hidden border-2 border-[#6b4b2b] bg-[#9bb8b2]">
+      <div className="relative mx-auto w-full overflow-hidden border-2 border-[#6b4b2b] bg-[#ead7a5]">
         <canvas
           ref={mapCanvasRef}
           className="block h-auto w-full"
