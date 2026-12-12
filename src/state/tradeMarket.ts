@@ -83,29 +83,36 @@ export interface TradeInvestmentInfo {
   nextUnlockPercent: number | null;
 }
 
+// Investment establishes import links to other trading regions. The list is
+// intentionally regional: investment expands a city's market, but does not make
+// every product available everywhere.
+const marketImportRoutes: Record<string, TradeGoodId[]> = {
+  '1': ['spices', 'pepper', 'silk', 'porcelain', 'tea'],
+  '2': ['wine', 'spices', 'silk', 'porcelain', 'coffee'],
+  '3': ['pepper', 'tea', 'silk', 'porcelain', 'cloves'],
+  '4': ['coffee', 'incense', 'pepper', 'silk', 'tea'],
+  '5': ['pepper', 'tea', 'silk', 'porcelain', 'cloves'],
+  '6': ['cloth', 'coffee', 'dates', 'spices', 'porcelain'],
+  '7': ['silver', 'silk', 'porcelain', 'tea', 'spices'],
+  '8': ['silk', 'tea', 'porcelain', 'spices', 'coffee'],
+  '9': ['pepper', 'tea', 'silk', 'porcelain', 'coffee'],
+  '10': ['tea', 'pepper', 'silk', 'porcelain', 'cloves'],
+  '11': ['porcelain', 'tea', 'cloves', 'nutmeg', 'silk'],
+  '12': ['porcelain', 'silk', 'tea', 'coffee', 'dates'],
+  '13': ['pepper', 'spices', 'coffee', 'incense', 'oliveOil'],
+};
+
 const getImportCandidates = (portId: string): TradeGoodId[] => {
   const port = getPortData(portId);
   const localGoods = getPortSpecialties(portId);
-  return (Object.keys(tradeGoods) as TradeGoodId[])
+  return (marketImportRoutes[port.marketId] || [])
     .filter((goodId) => !localGoods.has(goodId))
-    .map((goodId) => {
+    .filter((goodId) => {
       const factors = Object.values(tradeGoods[goodId].marketFactors);
       const localFactor = tradeGoods[goodId].marketFactors[port.marketId] ?? 1;
-      const cheapestFactor = Math.min(...factors);
-      return {
-        goodId,
-        tradeGap: localFactor - cheapestFactor,
-        localFactor,
-      };
+      return localFactor - Math.min(...factors) >= 0.25 && localFactor >= 1.05;
     })
-    .filter(({ tradeGap, localFactor }) => tradeGap >= 0.25 && localFactor >= 1.05)
-    .sort((a, b) =>
-      b.tradeGap - a.tradeGap ||
-      tradeGoods[b.goodId].basePrice - tradeGoods[a.goodId].basePrice ||
-      a.goodId.localeCompare(b.goodId),
-    )
-    .slice(0, MAX_IMPORT_GOODS)
-    .map(({ goodId }) => goodId);
+    .slice(0, MAX_IMPORT_GOODS);
 };
 
 export const getTradeInvestmentInfo = (portId: string): TradeInvestmentInfo => {
