@@ -147,15 +147,15 @@ describe('port-specific trade markets', () => {
 describe('city production and demand rules', () => {
   test('only locally produced or invested goods can be bought, but all goods can be sold', async () => {
     const { getMarketQuote } = await import('./tradeMarket');
-    const london = getMarketQuote('2', 'pepper');
+    const london = getMarketQuote('30', 'pepper');
     expect(london.accepts).toBe(true);
     expect(london.available).toBe(false);
-    expect(getMarketQuote('2', 'furs').available).toBe(true);
+    expect(getMarketQuote('30', 'furs').available).toBe(true);
   });
 
   test('origin markets price their own goods lower and missing categories higher', async () => {
     const { getMarketQuote } = await import('./tradeMarket');
-    const pepperOrigin = getMarketQuote('12', 'pepper');
+    const pepperOrigin = getMarketQuote('88', 'pepper');
     const pepperFarMarket = getMarketQuote('1', 'pepper');
     expect(pepperOrigin.price).toBeLessThan(pepperFarMarket.price);
     const localWine = getMarketQuote('1', 'wine');
@@ -167,7 +167,6 @@ describe('city production and demand rules', () => {
     const { getMarketQuote } = await import('./tradeMarket');
     const highDevelopment = getMarketQuote('1', 'wine');
     const lowDevelopment = getMarketQuote('2', 'furs');
-    expect(highDevelopment.capacity).toBeGreaterThan(0);
-    expect(lowDevelopment.capacity).toBeGreaterThan(0);
+    expect(highDevelopment.capacity).toBeGreaterThan(lowDevelopment.capacity);
   });
 });
