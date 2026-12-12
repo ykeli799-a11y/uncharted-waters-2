@@ -101,7 +101,8 @@ const getPortMarket = (portId: string) => {
       !Number.isFinite(entry.stock) ||
       !Number.isFinite(entry.capacity) ||
       typeof entry.specialty !== 'boolean' ||
-      entry.specialty !== specialties.has(goodId)
+      entry.specialty !== specialties.has(goodId) ||
+      (!specialties.has(goodId) && entry.stock > 0)
     ) {
       // Old saves may contain every good at every port. Rebuild entries whose
       // regional availability no longer matches the port's local production.
