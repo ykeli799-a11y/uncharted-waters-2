@@ -26,6 +26,25 @@ describe('port-specific trade markets', () => {
     expect(state.tradeMarketStocks['1']).not.toBe(state.tradeMarketStocks['14']);
   });
 
+  test('commerce investment unlocks imported goods in a city market', async () => {
+    const { default: state } = await import('./state');
+    const { getMarketQuote, getTradeInvestmentInfo } = await import('./tradeMarket');
+
+    const athensId = '17';
+    const lowCommercePortId = '5';
+    const athensInvestment = getTradeInvestmentInfo(athensId);
+    const lowCommerceInvestment = getTradeInvestmentInfo(lowCommercePortId);
+
+    expect(athensInvestment.target).toBeLessThan(lowCommerceInvestment.target);
+    expect(getMarketQuote(athensId, 'pepper').accepts).toBe(false);
+
+    state.tradeInvestments[athensId] = Math.ceil(athensInvestment.target * 0.6);
+    expect(getTradeInvestmentInfo(athensId).progress).toBeGreaterThanOrEqual(60);
+    expect(getMarketQuote(athensId, 'pepper').accepts).toBe(true);
+    expect(getMarketQuote(athensId, 'pepper').imported).toBe(true);
+    expect(getMarketQuote(athensId, 'pepper').stock).toBeGreaterThan(0);
+  });
+
   test('buying reduces local stock and changes the local quote', async () => {
     const { default: state } = await import('./state');
     const { getMarketQuote, buyFromMarket, clearMarketPriceSession } = await import('./tradeMarket');
