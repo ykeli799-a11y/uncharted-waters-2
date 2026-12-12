@@ -208,7 +208,7 @@ export default function TradeMarket() {
                             <span>
                               {good.name}　單價 {quote.price.toLocaleString()}
                               <span className="ml-2 text-sm text-[#76552d]">
-                                {quote.specialty ? '當地商品' : '當地不供應'}・庫存 {quote.stock}
+                                {quote.specialty ? '當地特產' : quote.imported ? '投資引進' : '未供應'}・庫存 {quote.stock}
                                 {quote.accepts && !quote.available ? '・缺貨' : ''}
                               </span>
                             </span>
@@ -299,7 +299,7 @@ export default function TradeMarket() {
                           return (
                             <div key={good.id} className="grid grid-cols-[minmax(0,1fr)_6rem] gap-2 border-b border-[#c5b18a] py-1 text-base">
                               <span className="min-w-0">
-                                {good.name}{destinationQuote.specialty ? ' ★' : ''}
+                                {good.name}{destinationQuote.specialty ? ' ★' : destinationQuote.imported ? ' ◆' : ''}
                                 <span className="ml-3 text-sm text-[#76552d]">買價 {originBuy.toLocaleString()}</span>
                               </span>
                               <strong className={margin >= 0 ? 'text-green-800' : 'text-red-700'}>
