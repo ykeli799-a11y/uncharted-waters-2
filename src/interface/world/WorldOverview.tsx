@@ -189,7 +189,6 @@ export default function WorldOverview({ onClose }: Props) {
   const selectedPortData = getPortData(selectedPortId);
   const investment = getTradeInvestmentInfo(selectedPortId);
   const localGoods = Array.from(getPortSpecialties(selectedPortId));
-  const selectedMarket = getPortData(selectedPortId);
   const importedGoods = investment.unlockedGoods;
   const investAmount = Math.min(TRADE_INVESTMENT_STEP, Math.max(0, investment.target - investment.invested));
   const canInvest = !!selectedPort && !selectedPortData.isSupplyPort &&
