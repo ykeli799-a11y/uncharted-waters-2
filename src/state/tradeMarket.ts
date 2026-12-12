@@ -156,8 +156,12 @@ const createMarketEntry = (
   const local = localGoods.has(goodId);
   const port = regularPorts[Number(portId) - 1];
   const industry = port?.industry ?? 0;
+  const commerce = port?.economy ?? 0;
   const capacity = specialty
-    ? (local ? 130 : 75) + Math.floor(industry * (local ? 0.1 : 0.055)) + seed % 61
+    ? (local ? 130 : 75)
+      + Math.floor(industry * (local ? 0.1 : 0.055))
+      + Math.floor(commerce * (local ? 0.07 : 0.035))
+      + seed % 61
     : 0;
   const stock = specialty
     ? Math.floor(capacity * (local ? 0.68 + (seed % 25) / 100 : 0.42 + (seed % 24) / 100))
@@ -208,19 +212,39 @@ export const clearMarketPriceSession = (portId: string): void => {
   }
 };
 
+const tradeGoodCategories: Record<TradeGoodId, string> = {
+  grain: '糧食', wine: '飲食', salt: '飲食', cloth: '紡織', silk: '紡織',
+  spices: '香料', porcelain: '工藝', tea: '飲食', amber: '奢侈品',
+  furs: '紡織', oliveOil: '飲食', marble: '礦產', dates: '糧食',
+  ivory: '奢侈品', coffee: '飲食', rosewater: '奢侈品', gold: '礦產',
+  dyes: '染料', cacao: '飲食', tobacco: '飲食', silver: '礦產',
+  leather: '紡織', ebony: '木材', incense: '香料', pepper: '香料',
+  indigo: '染料', cloves: '香料', nutmeg: '香料',
+};
+
+export const getTradeGoodCategory = (goodId: TradeGoodId): string =>
+  tradeGoodCategories[goodId];
+
 export const getMarketQuote = (portId: string, goodId: TradeGoodId, selling = false): MarketQuote => {
   const port = getPortData(portId);
   const entry = getPortMarket(portId)[goodId];
   const localGoods = getPortSpecialties(portId);
   const importedGoods = getPortImportedGoods(portId);
-  const stockRatio = Math.min(1.5, entry.stock / Math.max(1, entry.capacity));
+  const stockRatio = entry.capacity > 0
+    ? Math.min(1.5, entry.stock / Math.max(1, entry.capacity))
+    : 0.65;
   const scarcityFactor = Math.max(0.62, Math.min(2.15, 1.82 - stockRatio * 1.18));
   const day = Math.floor(state.timePassed / 1440);
-  const wave = 1 + Math.sin((day + hash(`${portId}:${goodId}`) % 31) * 0.47) * 0.09;
+  const wave = 1 + Math.sin((day + hash(`${portId}:${goodId}`) % 31) * 0.47) * 0.06;
   const base = port.isSupplyPort
     ? tradeGoods[goodId].basePrice
     : getTradePrice(goodId, port.marketId, port.economy, false);
-  const calculatedPrice = Math.max(1, Math.round(base * scarcityFactor * wave));
+  const category = tradeGoodCategories[goodId];
+  const cityHasCategory = [...localGoods].some((localGood) => tradeGoodCategories[localGood] === category);
+  // Locally produced goods are cheaper; missing product categories command a premium.
+  const productionFactor = localGoods.has(goodId) ? 0.78 : 1.12;
+  const demandFactor = cityHasCategory ? 1 : 1.28;
+  const calculatedPrice = Math.max(1, Math.round(base * scarcityFactor * productionFactor * demandFactor * wave));
   const quoteKey = `${portId}:${goodId}`;
   if (!lockedPrices.has(quoteKey)) lockedPrices.set(quoteKey, calculatedPrice);
   const buyPrice = lockedPrices.get(quoteKey)!;
@@ -230,7 +254,8 @@ export const getMarketQuote = (portId: string, goodId: TradeGoodId, selling = fa
     capacity: entry.capacity,
     specialty: localGoods.has(goodId),
     imported: importedGoods.has(goodId),
-    accepts: entry.specialty,
+    // Every ordinary trade port buys every trade good; production only limits purchases.
+    accepts: !port.isSupplyPort,
     available: entry.specialty && entry.stock > 0,
   };
 };
@@ -269,6 +294,8 @@ export const buyFromMarket = (portId: string, goodId: TradeGoodId, quantity: num
 export const sellToMarket = (portId: string, goodId: TradeGoodId, quantity: number): void => {
   if (!Number.isFinite(quantity) || quantity <= 0) return;
   const entry = getPortMarket(portId)[goodId];
+  // Sold goods are accepted everywhere, but do not become locally purchasable:
+  // only production and completed import investment unlock a city's supply.
   if (!entry.specialty) return;
   entry.stock = Math.min(Math.floor(entry.capacity * 1.5), entry.stock + quantity);
 };
