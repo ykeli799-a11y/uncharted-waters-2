@@ -17,12 +17,12 @@ interface Props {
 
 const WORLD_MAP_ROWS = 1080;
 const TILE_SIZE = 32;
-const PARCHMENT = { red: 234, green: 215, blue: 165 };
+const PARCHMENT = { red: 226, green: 207, blue: 166 };
 
 export default function WorldOverview({ onClose }: Props) {
   const mapCanvasRef = useRef<HTMLCanvasElement>(null);
   const markerCanvasRef = useRef<HTMLCanvasElement>(null);
-  const [selectedPortId, setSelectedPortId] = useState('1');
+  const [selectedPortId, setSelectedPortId] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
   const [, setRefresh] = useState(0);
 
@@ -81,13 +81,22 @@ export default function WorldOverview({ onClose }: Props) {
       const targetPixel = index * 4;
       const alpha = reducedPixels[sourcePixel + 3] / 255;
       const inverseAlpha = 1 - alpha;
+      const red = reducedPixels[sourcePixel];
+      const green = reducedPixels[sourcePixel + 1];
+      const blue = reducedPixels[sourcePixel + 2];
 
-      overviewPixels[targetPixel] =
-        reducedPixels[sourcePixel] * alpha + PARCHMENT.red * inverseAlpha;
-      overviewPixels[targetPixel + 1] =
-        reducedPixels[sourcePixel + 1] * alpha + PARCHMENT.green * inverseAlpha;
-      overviewPixels[targetPixel + 2] =
-        reducedPixels[sourcePixel + 2] * alpha + PARCHMENT.blue * inverseAlpha;
+      // Keep the original tilemap geography, rendered in a parchment palette.
+      const isWater = blue > green && blue > red;
+      const isLand = green >= blue && green > red;
+      const ink = isLand
+        ? { red: 157, green: 119, blue: 69 }
+        : isWater
+          ? { red: 232, green: 216, blue: 181 }
+          : { red: 198, green: 171, blue: 126 };
+
+      overviewPixels[targetPixel] = ink.red * alpha + PARCHMENT.red * inverseAlpha;
+      overviewPixels[targetPixel + 1] = ink.green * alpha + PARCHMENT.green * inverseAlpha;
+      overviewPixels[targetPixel + 2] = ink.blue * alpha + PARCHMENT.blue * inverseAlpha;
       overviewPixels[targetPixel + 3] = 255;
     }
 
@@ -103,11 +112,11 @@ export default function WorldOverview({ onClose }: Props) {
         markerContext.beginPath();
         markerContext.fillStyle = isHomePort ? '#ffe08a' : '#f5f0d0';
         markerContext.strokeStyle = '#34271d';
-        markerContext.lineWidth = isHomePort ? 3 : 2;
+        markerContext.lineWidth = 0.7;
         markerContext.arc(
           port.position.x,
           port.position.y,
-          isHomePort ? 9 : 5,
+          isHomePort ? 2.7 : 1.8,
           0,
           Math.PI * 2,
         );
@@ -119,8 +128,8 @@ export default function WorldOverview({ onClose }: Props) {
         markerContext.beginPath();
         markerContext.fillStyle = '#9bd6e8';
         markerContext.strokeStyle = '#183b4a';
-        markerContext.lineWidth = 2;
-        markerContext.arc(port.position.x, port.position.y, 4, 0, Math.PI * 2);
+        markerContext.lineWidth = 0.6;
+        markerContext.arc(port.position.x, port.position.y, 1.5, 0, Math.PI * 2);
         markerContext.fill();
         markerContext.stroke();
       });
@@ -185,10 +194,11 @@ export default function WorldOverview({ onClose }: Props) {
     return () => window.clearInterval(interval);
   }, []);
 
-  const selectedPort = regularPorts[Number(selectedPortId) - 1];
-  const selectedPortData = getPortData(selectedPortId);
-  const investment = getTradeInvestmentInfo(selectedPortId);
-  const localGoods = Array.from(getPortSpecialties(selectedPortId));
+  const selectedPort = selectedPortId ? regularPorts[Number(selectedPortId) - 1] : undefined;
+  const activePortId = selectedPortId ?? '1';
+  const selectedPortData = getPortData(activePortId);
+  const investment = getTradeInvestmentInfo(activePortId);
+  const localGoods = Array.from(getPortSpecialties(activePortId));
   const importedGoods = investment.unlockedGoods;
   const investAmount = Math.min(TRADE_INVESTMENT_STEP, Math.max(0, investment.target - investment.invested));
   const canInvest = !!selectedPort && !selectedPortData.isSupplyPort &&
@@ -236,7 +246,7 @@ export default function WorldOverview({ onClose }: Props) {
               aria-label={`選擇港口：${t(port.name)}`}
               title={t(port.name)}
               onClick={() => setSelectedPortId(portId)}
-              className={`absolute z-10 h-7 w-7 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 shadow ${isSelected ? 'border-red-800 bg-yellow-300 ring-2 ring-white' : 'border-[#34271d] bg-[#f5f0d0]'}`}
+              className={`absolute z-10 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-transparent focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-800 ${isSelected ? 'ring-1 ring-red-800' : ''}`}
               style={{ left: `${(port.position.x / WORLD_MAP_COLUMNS) * 100}%`, top: `${(port.position.y / WORLD_MAP_ROWS) * 100}%` }}
             />
           );
@@ -244,9 +254,7 @@ export default function WorldOverview({ onClose }: Props) {
         </div>
       </div>
       <div className="mt-2 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 text-xs font-bold">
-        <span>金色：里斯本根據地</span>
-        <span>白色：一般港口</span>
-        <span>藍色：補給港</span>
+        <span>城市小點：點選查看城市資訊</span>
         <span>船隻圖示：目前航行位置</span>
       </div>
       {selectedPort && (
@@ -286,7 +294,7 @@ export default function WorldOverview({ onClose }: Props) {
               type="button"
               disabled={!canInvest}
               onClick={() => {
-                if (investInPortTrade(selectedPortId)) setRefresh((value) => value + 1);
+                if (investInPortTrade(activePortId)) setRefresh((value) => value + 1);
               }}
               className="shrink-0 border-2 border-[#6b4b2b] bg-[#ead7a5] px-3 py-2 font-bold disabled:opacity-40"
             >
@@ -298,7 +306,7 @@ export default function WorldOverview({ onClose }: Props) {
             <div className="mt-1 text-red-800">金幣不足，無法投資。</div>
           )}
           <div className="mt-1 text-xs text-[#76552d]">
-            {Object.values(tradeGoods).filter((good) => getMarketQuote(selectedPortId, good.id).accepts).length} 種商品可交易；◆ 為投資引進商品。
+            {Object.values(tradeGoods).filter((good) => getMarketQuote(activePortId, good.id).accepts).length} 種商品可交易；◆ 為投資引進商品。
           </div>
         </div>
       )}
