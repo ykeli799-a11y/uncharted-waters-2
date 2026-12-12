@@ -11,7 +11,7 @@ import { getAvailableSpace, getPlayerFleet, getPlayerFleetShip } from './selecto
 import getSailor from '../data/sailorData';
 import { itemData, ItemId } from '../data/itemData';
 import { TradeGoodId, tradeGoods } from '../data/tradeGoods';
-import { buyMarketBatch, clearMarketPriceSession, getMarketQuote, sellToMarket } from './tradeMarket';
+import { buyMarketBatch, clearMarketPriceSession, getMarketQuote, getTradeInvestmentInfo, TRADE_INVESTMENT_STEP, sellToMarket } from './tradeMarket';
 import { getPortData } from '../game/port/portUtils';
 import type { TradeVoyage, TradeReport } from './state';
 
@@ -405,6 +405,22 @@ export const autoSupplyFleetAtHome = () => {
   if (state.portId !== TRADE_HOME_PORT_ID) return;
   getPlayerFleet().forEach((_, index) => autoSupplyShip(index));
   updateGeneral();
+};
+
+export const investInPortTrade = (portId: string): boolean => {
+  if (state.portId !== TRADE_HOME_PORT_ID) return false;
+  const port = getPortData(portId);
+  if (port.isSupplyPort) return false;
+  const info = getTradeInvestmentInfo(portId);
+  if (info.progress >= 100) return false;
+  const amount = Math.min(TRADE_INVESTMENT_STEP, info.target - info.invested);
+  if (amount <= 0 || state.gold < amount) return false;
+
+  state.gold -= amount;
+  state.tradeInvestments[portId] = info.invested + amount;
+  clearMarketPriceSession(portId);
+  updateGeneral();
+  return true;
 };
 
 export const buyTradeGood = (
