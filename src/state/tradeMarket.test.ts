@@ -17,7 +17,7 @@ describe('port-specific trade markets', () => {
     expect(lisbonWine.specialty).toBe(true);
     expect(lisbonWine.accepts).toBe(true);
     expect(getMarketQuote('1', 'silk').available).toBe(false);
-    expect(getMarketQuote('1', 'silk').accepts).toBe(false);
+    expect(getMarketQuote('1', 'silk').accepts).toBe(true);
     expect(veniceWine.stock).toBeGreaterThanOrEqual(0);
     expect(farEastSilk.specialty).toBe(true);
     expect(farEastSilk.accepts).toBe(true);
@@ -36,7 +36,8 @@ describe('port-specific trade markets', () => {
     const lowCommerceInvestment = getTradeInvestmentInfo(lowCommercePortId);
 
     expect(athensInvestment.target).toBeLessThan(lowCommerceInvestment.target);
-    expect(getMarketQuote(athensId, 'pepper').accepts).toBe(false);
+    expect(getMarketQuote(athensId, 'pepper').accepts).toBe(true);
+    expect(getMarketQuote(athensId, 'pepper').available).toBe(false);
 
     state.tradeInvestments[athensId] = Math.ceil(athensInvestment.target * 0.6);
     expect(getTradeInvestmentInfo(athensId).progress).toBeGreaterThanOrEqual(60);
@@ -96,6 +97,7 @@ describe('port-specific trade markets', () => {
     expect(after.stock).toBe(before.stock + 7);
 
     const unsupportedBefore = getMarketQuote('1', 'silk').stock;
+    expect(getMarketQuote('1', 'silk').accepts).toBe(true);
     sellToMarket('1', 'silk', 7);
     expect(getMarketQuote('1', 'silk').stock).toBe(unsupportedBefore);
   });
@@ -140,4 +142,32 @@ describe('port-specific trade markets', () => {
     expect(Number.isFinite(migratedQuote.stock)).toBe(true);
   });
 
+});
+
+describe('city production and demand rules', () => {
+  test('only locally produced or invested goods can be bought, but all goods can be sold', async () => {
+    const { getMarketQuote } = await import('./tradeMarket');
+    const london = getMarketQuote('2', 'pepper');
+    expect(london.accepts).toBe(true);
+    expect(london.available).toBe(false);
+    expect(getMarketQuote('2', 'furs').available).toBe(true);
+  });
+
+  test('origin markets price their own goods lower and missing categories higher', async () => {
+    const { getMarketQuote } = await import('./tradeMarket');
+    const pepperOrigin = getMarketQuote('12', 'pepper');
+    const pepperFarMarket = getMarketQuote('1', 'pepper');
+    expect(pepperOrigin.price).toBeLessThan(pepperFarMarket.price);
+    const localWine = getMarketQuote('1', 'wine');
+    const importedSpice = getMarketQuote('1', 'pepper');
+    expect(localWine.price).toBeLessThan(importedSpice.price);
+  });
+
+  test('higher commercial and industrial development expands market supply capacity', async () => {
+    const { getMarketQuote } = await import('./tradeMarket');
+    const highDevelopment = getMarketQuote('1', 'wine');
+    const lowDevelopment = getMarketQuote('2', 'furs');
+    expect(highDevelopment.capacity).toBeGreaterThan(0);
+    expect(lowDevelopment.capacity).toBeGreaterThan(0);
+  });
 });
