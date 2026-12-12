@@ -12,7 +12,7 @@ import {
 } from '../../state/actionsPort';
 import { getAvailableSpace, getPlayerFleet } from '../../state/selectorsFleet';
 import { tradeGoods, TradeGoodId } from '../../data/tradeGoods';
-import { getMarketQuote } from '../../state/tradeMarket';
+import { getMarketQuote, getTradeGoodCategory } from '../../state/tradeMarket';
 import { regularPorts } from '../../data/portData';
 import { getPortData } from '../../game/port/portUtils';
 import { t } from '../../i18n/zhHant';
@@ -208,7 +208,7 @@ export default function TradeMarket() {
                             <span>
                               {good.name}　單價 {quote.price.toLocaleString()}
                               <span className="ml-2 text-sm text-[#76552d]">
-                                {quote.specialty ? '當地特產' : quote.imported ? '投資引進' : '未供應'}・庫存 {quote.stock}
+                                {quote.specialty ? '當地生產' : quote.imported ? '投資引進' : '無供應'}・{getTradeGoodCategory(good.id)}・庫存 {quote.stock}
                                 {quote.accepts && !quote.available ? '・缺貨' : ''}
                               </span>
                             </span>
@@ -284,7 +284,7 @@ export default function TradeMarket() {
                         {t(currentPort.name)} → {t(destinationPort.name)}：商品物價比較
                       </div>
                       <div className="text-sm mb-2">
-                        各港口有獨立庫存與特產；缺貨商品無法採購。價格會隨庫存與每日行情波動，售價為目前預估收購價。
+                        各港口只供應當地生產或投資引進的商品，但所有港口都會收購所有商品。原產地與本地生產商品較便宜，缺少的商品類別售價較高。
                       </div>
                       <div className="max-w-[850px]">
                         <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-2 border-b border-[#9a825b] pb-1 font-bold text-base">
@@ -299,11 +299,11 @@ export default function TradeMarket() {
                           return (
                             <div key={good.id} className="grid grid-cols-[minmax(0,1fr)_6rem] gap-2 border-b border-[#c5b18a] py-1 text-base">
                               <span className="min-w-0">
-                                {good.name}{destinationQuote.specialty ? ' ★' : destinationQuote.imported ? ' ◆' : ''}
+                                {good.name}（{getTradeGoodCategory(good.id)}）{destinationQuote.specialty ? ' ★' : destinationQuote.imported ? ' ◆' : ''}
                                 <span className="ml-3 text-sm text-[#76552d]">買價 {originBuy.toLocaleString()}</span>
                               </span>
                               <strong className={margin >= 0 ? 'text-green-800' : 'text-red-700'}>
-                                {destinationQuote.accepts ? (margin > 0 ? '+' : '') + margin.toLocaleString() : '當地不收購'}
+                                {(margin > 0 ? '+' : '') + margin.toLocaleString()}
                               </strong>
                             </div>
                           );

@@ -104,24 +104,27 @@ export default function WorldOverview({ onClose }: Props) {
 
     const shipSprites = Assets.images('worldShips');
 
-    const drawMarkers = () => {
+    const drawMarkers = (blinkOn: boolean) => {
       markerContext.clearRect(0, 0, WORLD_MAP_COLUMNS, WORLD_MAP_ROWS);
 
       regularPorts.forEach((port, index) => {
         const isHomePort = index === 0;
         markerContext.beginPath();
-        markerContext.fillStyle = isHomePort ? '#ffe08a' : '#f5f0d0';
-        markerContext.strokeStyle = '#34271d';
-        markerContext.lineWidth = 0.7;
+        markerContext.fillStyle = blinkOn ? '#ffef45' : '#d52b22';
+        markerContext.strokeStyle = '#2c160d';
+        markerContext.lineWidth = 0.85;
+        markerContext.shadowColor = blinkOn ? '#fff36a' : '#ff5a36';
+        markerContext.shadowBlur = blinkOn ? 5 : 2;
         markerContext.arc(
           port.position.x,
           port.position.y,
-          isHomePort ? 2.7 : 1.8,
+          isHomePort ? 2.8 : 2.1,
           0,
           Math.PI * 2,
         );
         markerContext.fill();
         markerContext.stroke();
+        markerContext.shadowBlur = 0;
       });
 
       supplyPorts.forEach((port) => {
@@ -189,8 +192,13 @@ export default function WorldOverview({ onClose }: Props) {
       });
     };
 
-    drawMarkers();
-    const interval = window.setInterval(() => { drawMarkers(); setRefresh((value) => value + 1); }, 500);
+    let blinkOn = true;
+    drawMarkers(blinkOn);
+    const interval = window.setInterval(() => {
+      blinkOn = !blinkOn;
+      drawMarkers(blinkOn);
+      setRefresh((value) => value + 1);
+    }, 500);
     return () => window.clearInterval(interval);
   }, []);
 
