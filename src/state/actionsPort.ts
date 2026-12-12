@@ -475,7 +475,6 @@ export const sellTradeGood = (
   const port = getPortData(TRADE_HOME_PORT_ID);
   if (port.isSupplyPort) return false;
   const quote = getMarketQuote(port.id, goodId, true);
-  if (!quote.accepts) return false;
   const revenue = quote.price * quantity;
   sellToMarket(port.id, goodId, quantity);
   cargo.quantity -= quantity;
@@ -667,7 +666,6 @@ export const advanceTradeVoyages = () => {
         if (!(item.type in tradeGoods)) return true;
         const goodId = item.type as TradeGoodId;
         const quote = getMarketQuote(destination.id, goodId, true);
-        if (!quote.accepts) return true;
         voyage.revenue += quote.price * item.quantity;
         sellToMarket(destination.id, goodId, item.quantity);
         return false;
@@ -692,20 +690,15 @@ export const advanceTradeVoyages = () => {
             if (!(item.type in tradeGoods)) return total;
             const goodId = item.type as TradeGoodId;
             const quote = getMarketQuote(home.id, goodId, true);
-            return total + (quote.accepts ? quote.price * item.quantity : 0);
+            return total + quote.price * item.quantity;
           }, 0);
       ship.cargo.forEach((item) => {
         if (item.type in tradeGoods) {
           const goodId = item.type as TradeGoodId;
-          if (getMarketQuote(home.id, goodId, true).accepts) {
-            sellToMarket(home.id, goodId, item.quantity);
-          }
+          sellToMarket(home.id, goodId, item.quantity);
         }
       });
-      ship.cargo = ship.cargo.filter((item) =>
-        !(item.type in tradeGoods) ||
-        !getMarketQuote(home.id, item.type as TradeGoodId, true).accepts,
-      );
+      ship.cargo = ship.cargo.filter((item) => !(item.type in tradeGoods));
       voyage.revenue += returnRevenue;
       state.gold += returnRevenue;
       const destination = getPortData(voyage.destinationPortId);
