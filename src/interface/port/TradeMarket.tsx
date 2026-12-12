@@ -85,14 +85,18 @@ export default function TradeMarket() {
     if (!selectedShip || (!!activeVoyage && !atDestination) || (!atBase && !atDestination)) return;
     const sellPortId = atDestination ? TRADE_HOME_PORT_ID : destinationPortId;
     const candidates = Object.values(tradeGoods)
-      .map((good) => ({
-        id: good.id,
-        price: getMarketQuote(currentPortId, good.id).price,
-        stock: getMarketQuote(currentPortId, good.id).stock,
-        margin: getMarketQuote(sellPortId, good.id, true).price -
-          getMarketQuote(currentPortId, good.id).price,
-      }))
-      .filter((good) => good.stock > 0 && good.price > 0)
+      .map((good) => {
+        const originQuote = getMarketQuote(currentPortId, good.id);
+        const destinationQuote = getMarketQuote(sellPortId, good.id, true);
+        return {
+          id: good.id,
+          price: originQuote.price,
+          stock: originQuote.stock,
+          canSellAtDestination: destinationQuote.accepts,
+          margin: destinationQuote.price - originQuote.price,
+        };
+      })
+      .filter((good) => good.stock > 0 && good.price > 0 && good.canSellAtDestination)
       .sort((a, b) => b.margin - a.margin);
     for (const good of candidates) {
       const space = getAvailableSpace(shipNumber);
@@ -204,8 +208,8 @@ export default function TradeMarket() {
                             <span>
                               {good.name}　單價 {quote.price.toLocaleString()}
                               <span className="ml-2 text-sm text-[#76552d]">
-                                {quote.specialty ? '港口特產' : '一般商品'}・庫存 {quote.stock}
-                                {!quote.available ? '・缺貨' : ''}
+                                {quote.specialty ? '當地特產' : quote.imported ? '投資引進' : '未供應'}・庫存 {quote.stock}
+                                {quote.accepts && !quote.available ? '・缺貨' : ''}
                               </span>
                             </span>
                           </div>
@@ -295,11 +299,11 @@ export default function TradeMarket() {
                           return (
                             <div key={good.id} className="grid grid-cols-[minmax(0,1fr)_6rem] gap-2 border-b border-[#c5b18a] py-1 text-base">
                               <span className="min-w-0">
-                                {good.name}{destinationQuote.specialty ? ' ★' : ''}
+                                {good.name}{destinationQuote.specialty ? ' ★' : destinationQuote.imported ? ' ◆' : ''}
                                 <span className="ml-3 text-sm text-[#76552d]">買價 {originBuy.toLocaleString()}</span>
                               </span>
                               <strong className={margin >= 0 ? 'text-green-800' : 'text-red-700'}>
-                                {destinationQuote.available ? (margin > 0 ? '+' : '') + margin.toLocaleString() : '—'}
+                                {destinationQuote.accepts ? (margin > 0 ? '+' : '') + margin.toLocaleString() : '當地不收購'}
                               </strong>
                             </div>
                           );

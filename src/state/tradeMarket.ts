@@ -1,5 +1,6 @@
 import state from './state';
 import { getTradePrice, tradeGoods, TradeGoodId } from '../data/tradeGoods';
+import { regularPorts } from '../data/portData';
 import { getPortData } from '../game/port/portUtils';
 
 export interface MarketQuote {
@@ -7,6 +8,8 @@ export interface MarketQuote {
   stock: number;
   capacity: number;
   specialty: boolean;
+  imported: boolean;
+  accepts: boolean;
   available: boolean;
 }
 
@@ -58,10 +61,10 @@ const hash = (value: string): number => {
   return result >>> 0;
 };
 
-const getPortSpecialties = (portId: string): Set<TradeGoodId> => {
-  const port = getPortData(portId);
-  const marketId = port.isSupplyPort ? '1' : port.marketId;
-  const industryId = port.isSupplyPort ? '1' : port.industryId;
+export const getPortSpecialties = (portId: string): Set<TradeGoodId> => {
+  const port = regularPorts[Number(portId) - 1];
+  const marketId = port?.marketId ?? '1';
+  const industryId = port?.industryId ?? '1';
   return new Set<TradeGoodId>([
     ...(marketSpecialties[marketId] || []),
     ...(industrySpecialties[industryId] || []),
@@ -69,19 +72,96 @@ const getPortSpecialties = (portId: string): Set<TradeGoodId> => {
   ]);
 };
 
+export const TRADE_INVESTMENT_STEP = 10000;
+const MAX_IMPORT_GOODS = 5;
+
+export interface TradeInvestmentInfo {
+  invested: number;
+  target: number;
+  progress: number;
+  unlockedGoods: TradeGoodId[];
+  nextGood: TradeGoodId | null;
+  nextUnlockPercent: number | null;
+}
+
+// Investment establishes import links to other trading regions. The list is
+// intentionally regional: investment expands a city's market, but does not make
+// every product available everywhere.
+const marketImportRoutes: Record<string, TradeGoodId[]> = {
+  '1': ['spices', 'pepper', 'silk', 'porcelain', 'tea'],
+  '2': ['wine', 'spices', 'silk', 'porcelain', 'coffee'],
+  '3': ['pepper', 'tea', 'silk', 'porcelain', 'cloves'],
+  '4': ['coffee', 'incense', 'pepper', 'silk', 'tea'],
+  '5': ['pepper', 'tea', 'silk', 'porcelain', 'cloves'],
+  '6': ['cloth', 'coffee', 'dates', 'spices', 'porcelain'],
+  '7': ['silver', 'silk', 'porcelain', 'tea', 'spices'],
+  '8': ['silk', 'tea', 'porcelain', 'spices', 'coffee'],
+  '9': ['pepper', 'tea', 'silk', 'porcelain', 'coffee'],
+  '10': ['tea', 'pepper', 'silk', 'porcelain', 'cloves'],
+  '11': ['porcelain', 'tea', 'cloves', 'nutmeg', 'silk'],
+  '12': ['porcelain', 'silk', 'tea', 'coffee', 'dates'],
+  '13': ['pepper', 'spices', 'coffee', 'incense', 'oliveOil'],
+};
+
+const getImportCandidates = (portId: string): TradeGoodId[] => {
+  const port = regularPorts[Number(portId) - 1];
+  if (!port) return [];
+  const localGoods = getPortSpecialties(portId);
+  return (marketImportRoutes[port.marketId] || [])
+    .filter((goodId) => !localGoods.has(goodId))
+    .filter((goodId) => {
+      const factors = Object.values(tradeGoods[goodId].marketFactors);
+      const localFactor = tradeGoods[goodId].marketFactors[port.marketId] ?? 1;
+      return localFactor - Math.min(...factors) >= 0.25 && localFactor >= 1.05;
+    })
+    .slice(0, MAX_IMPORT_GOODS);
+};
+
+export const getTradeInvestmentInfo = (portId: string): TradeInvestmentInfo => {
+  const port = regularPorts[Number(portId) - 1];
+  const investedValue = state.tradeInvestments[portId];
+  const invested = Number.isFinite(investedValue) ? Math.max(0, investedValue) : 0;
+  // More commercial cities need less capital to establish an import network.
+  const commerce = Math.max(0, Math.min(1000, port?.economy ?? 0));
+  const target = Math.round(100000 * (1.3 - commerce / 1000));
+  const progress = Math.min(100, (invested / Math.max(1, target)) * 100);
+  const candidates = getImportCandidates(portId);
+  const unlockedCount = Math.min(
+    candidates.length,
+    Math.floor(progress / (100 / Math.max(1, candidates.length))),
+  );
+  return {
+    invested,
+    target,
+    progress,
+    unlockedGoods: candidates.slice(0, unlockedCount),
+    nextGood: candidates[unlockedCount] ?? null,
+    nextUnlockPercent: candidates[unlockedCount]
+      ? ((unlockedCount + 1) / Math.max(1, candidates.length)) * 100
+      : null,
+  };
+};
+
+export const getPortImportedGoods = (portId: string): Set<TradeGoodId> =>
+  new Set(getTradeInvestmentInfo(portId).unlockedGoods);
+
 const createMarketEntry = (
   portId: string,
   goodId: TradeGoodId,
-  specialties: Set<TradeGoodId>,
+  availableGoods: Set<TradeGoodId>,
+  localGoods: Set<TradeGoodId>,
 ) => {
   const seed = hash(portId + ':' + goodId);
-  const specialty = specialties.has(goodId);
-  const capacity = specialty ? 180 + seed % 81 : 90 + seed % 61;
-  const stock = !specialty && seed % 9 === 0
-    ? 0
-    : specialty
-      ? Math.floor(capacity * (0.68 + (seed % 25) / 100))
-      : 12 + seed % 42;
+  const specialty = availableGoods.has(goodId);
+  const local = localGoods.has(goodId);
+  const port = regularPorts[Number(portId) - 1];
+  const industry = port?.industry ?? 0;
+  const capacity = specialty
+    ? (local ? 130 : 75) + Math.floor(industry * (local ? 0.1 : 0.055)) + seed % 61
+    : 0;
+  const stock = specialty
+    ? Math.floor(capacity * (local ? 0.68 + (seed % 25) / 100 : 0.42 + (seed % 24) / 100))
+    : 0;
   return { stock, capacity, specialty };
 };
 
@@ -95,10 +175,21 @@ const getPortMarket = (portId: string) => {
       ? savedMarket as Record<string, { stock: number; capacity: number; specialty: boolean }>
       : {};
   const specialties = getPortSpecialties(portId);
+  const importedGoods = getPortImportedGoods(portId);
+  const availableGoods = new Set<TradeGoodId>([...specialties, ...importedGoods]);
   (Object.keys(tradeGoods) as TradeGoodId[]).forEach((goodId) => {
     const entry = market[goodId];
-    if (!entry || !Number.isFinite(entry.stock) || !Number.isFinite(entry.capacity) || typeof entry.specialty !== 'boolean') {
-      market[goodId] = createMarketEntry(portId, goodId, specialties);
+    if (
+      !entry ||
+      !Number.isFinite(entry.stock) ||
+      !Number.isFinite(entry.capacity) ||
+      typeof entry.specialty !== 'boolean' ||
+      entry.specialty !== availableGoods.has(goodId) ||
+      (!availableGoods.has(goodId) && entry.stock > 0)
+    ) {
+      // Old saves may contain every good at every port. Rebuild entries whose
+      // regional availability no longer matches the port's local production.
+      market[goodId] = createMarketEntry(portId, goodId, availableGoods, specialties);
     }
   });
   state.tradeMarketStocks[portId] = market;
@@ -120,6 +211,8 @@ export const clearMarketPriceSession = (portId: string): void => {
 export const getMarketQuote = (portId: string, goodId: TradeGoodId, selling = false): MarketQuote => {
   const port = getPortData(portId);
   const entry = getPortMarket(portId)[goodId];
+  const localGoods = getPortSpecialties(portId);
+  const importedGoods = getPortImportedGoods(portId);
   const stockRatio = Math.min(1.5, entry.stock / Math.max(1, entry.capacity));
   const scarcityFactor = Math.max(0.62, Math.min(2.15, 1.82 - stockRatio * 1.18));
   const day = Math.floor(state.timePassed / 1440);
@@ -135,8 +228,10 @@ export const getMarketQuote = (portId: string, goodId: TradeGoodId, selling = fa
     price: selling ? Math.max(1, Math.round(buyPrice * 0.72)) : buyPrice,
     stock: entry.stock,
     capacity: entry.capacity,
-    specialty: entry.specialty,
-    available: entry.stock > 0,
+    specialty: localGoods.has(goodId),
+    imported: importedGoods.has(goodId),
+    accepts: entry.specialty,
+    available: entry.specialty && entry.stock > 0,
   };
 };
 
@@ -174,17 +269,22 @@ export const buyFromMarket = (portId: string, goodId: TradeGoodId, quantity: num
 export const sellToMarket = (portId: string, goodId: TradeGoodId, quantity: number): void => {
   if (!Number.isFinite(quantity) || quantity <= 0) return;
   const entry = getPortMarket(portId)[goodId];
+  if (!entry.specialty) return;
   entry.stock = Math.min(Math.floor(entry.capacity * 1.5), entry.stock + quantity);
 };
 
 export const advanceTradeMarketDay = (): void => {
   Object.entries(state.tradeMarketStocks).forEach(([portId, entries]) => {
     const port = getPortData(portId);
-    if (port.isSupplyPort) return;
+    const city = regularPorts[Number(portId) - 1];
+    if (port.isSupplyPort || !city) return;
     (Object.keys(tradeGoods) as TradeGoodId[]).forEach((goodId) => {
       const entry = entries[goodId];
-      if (!entry) return;
-      const restock = entry.specialty ? 9 : 2;
+      if (!entry || !entry.specialty) return;
+      const imported = getPortImportedGoods(portId).has(goodId);
+      const restock = imported
+        ? Math.max(2, 3 + Math.floor(city.industry / 300))
+        : Math.max(4, 6 + Math.floor(city.industry / 120));
       const day = Math.floor(state.timePassed / 1440);
       const demand = hash(`${portId}:${goodId}:${day}`) % 5;
       entry.stock = Math.min(entry.capacity, Math.max(0, entry.stock + restock - demand));

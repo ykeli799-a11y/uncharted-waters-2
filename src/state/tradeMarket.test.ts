@@ -15,11 +15,34 @@ describe('port-specific trade markets', () => {
     const farEastSilk = getMarketQuote('95', 'silk');
 
     expect(lisbonWine.specialty).toBe(true);
+    expect(lisbonWine.accepts).toBe(true);
+    expect(getMarketQuote('1', 'silk').available).toBe(false);
+    expect(getMarketQuote('1', 'silk').accepts).toBe(false);
     expect(veniceWine.stock).toBeGreaterThanOrEqual(0);
     expect(farEastSilk.specialty).toBe(true);
+    expect(farEastSilk.accepts).toBe(true);
     expect(state.tradeMarketStocks['1']).toBeDefined();
     expect(state.tradeMarketStocks['14']).toBeDefined();
     expect(state.tradeMarketStocks['1']).not.toBe(state.tradeMarketStocks['14']);
+  });
+
+  test('commerce investment unlocks imported goods in a city market', async () => {
+    const { default: state } = await import('./state');
+    const { getMarketQuote, getTradeInvestmentInfo } = await import('./tradeMarket');
+
+    const athensId = '17';
+    const lowCommercePortId = '5';
+    const athensInvestment = getTradeInvestmentInfo(athensId);
+    const lowCommerceInvestment = getTradeInvestmentInfo(lowCommercePortId);
+
+    expect(athensInvestment.target).toBeLessThan(lowCommerceInvestment.target);
+    expect(getMarketQuote(athensId, 'pepper').accepts).toBe(false);
+
+    state.tradeInvestments[athensId] = Math.ceil(athensInvestment.target * 0.6);
+    expect(getTradeInvestmentInfo(athensId).progress).toBeGreaterThanOrEqual(60);
+    expect(getMarketQuote(athensId, 'pepper').accepts).toBe(true);
+    expect(getMarketQuote(athensId, 'pepper').imported).toBe(true);
+    expect(getMarketQuote(athensId, 'pepper').stock).toBeGreaterThan(0);
   });
 
   test('buying reduces local stock and changes the local quote', async () => {
@@ -65,12 +88,16 @@ describe('port-specific trade markets', () => {
     expect(afterSession.price).toBeGreaterThanOrEqual(before.price);
   });
 
-  test('selling adds stock back to that port', async () => {
+  test('selling adds stock only at ports that accept the good', async () => {
     const { getMarketQuote, sellToMarket } = await import('./tradeMarket');
     const before = getMarketQuote('1', 'wine');
     sellToMarket('1', 'wine', 7);
     const after = getMarketQuote('1', 'wine');
     expect(after.stock).toBe(before.stock + 7);
+
+    const unsupportedBefore = getMarketQuote('1', 'silk').stock;
+    sellToMarket('1', 'silk', 7);
+    expect(getMarketQuote('1', 'silk').stock).toBe(unsupportedBefore);
   });
 
   test('daily market update replenishes specialty stock', async () => {
@@ -108,7 +135,7 @@ describe('port-specific trade markets', () => {
     const migratedQuote = getMarketQuote('1', 'amber');
 
     expect(state.tradeMarketStocks['1'].wine.stock).toBe(73);
-    expect(state.tradeMarketStocks['1'].grain.stock).toBe(21);
+    expect(state.tradeMarketStocks['1'].grain.stock).toBe(0);
     expect(state.tradeMarketStocks['1'].amber).toBeDefined();
     expect(Number.isFinite(migratedQuote.stock)).toBe(true);
   });
