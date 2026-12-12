@@ -408,7 +408,7 @@ export const autoSupplyFleetAtHome = () => {
 };
 
 export const investInPortTrade = (portId: string): boolean => {
-  if (state.portId !== TRADE_HOME_PORT_ID) return false;
+  if (state.portId === null) return false;
   const port = getPortData(portId);
   if (port.isSupplyPort) return false;
   const info = getTradeInvestmentInfo(portId);
