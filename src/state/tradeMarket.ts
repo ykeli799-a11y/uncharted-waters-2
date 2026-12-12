@@ -1,5 +1,6 @@
 import state from './state';
 import { getTradePrice, tradeGoods, TradeGoodId } from '../data/tradeGoods';
+import { regularPorts } from '../data/portData';
 import { getPortData } from '../game/port/portUtils';
 
 export interface MarketQuote {
@@ -61,9 +62,9 @@ const hash = (value: string): number => {
 };
 
 export const getPortSpecialties = (portId: string): Set<TradeGoodId> => {
-  const port = getPortData(portId);
-  const marketId = port.isSupplyPort ? '1' : port.marketId;
-  const industryId = port.isSupplyPort ? '1' : port.industryId;
+  const port = regularPorts[Number(portId) - 1];
+  const marketId = port?.marketId ?? '1';
+  const industryId = port?.industryId ?? '1';
   return new Set<TradeGoodId>([
     ...(marketSpecialties[marketId] || []),
     ...(industrySpecialties[industryId] || []),
@@ -103,7 +104,8 @@ const marketImportRoutes: Record<string, TradeGoodId[]> = {
 };
 
 const getImportCandidates = (portId: string): TradeGoodId[] => {
-  const port = getPortData(portId);
+  const port = regularPorts[Number(portId) - 1];
+  if (!port) return [];
   const localGoods = getPortSpecialties(portId);
   return (marketImportRoutes[port.marketId] || [])
     .filter((goodId) => !localGoods.has(goodId))
@@ -116,10 +118,11 @@ const getImportCandidates = (portId: string): TradeGoodId[] => {
 };
 
 export const getTradeInvestmentInfo = (portId: string): TradeInvestmentInfo => {
-  const port = getPortData(portId);
-  const invested = Math.max(0, state.tradeInvestments[portId] || 0);
+  const port = regularPorts[Number(portId) - 1];
+  const investedValue = state.tradeInvestments[portId];
+  const invested = Number.isFinite(investedValue) ? Math.max(0, investedValue) : 0;
   // More commercial cities need less capital to establish an import network.
-  const commerce = Math.max(0, Math.min(1000, port.economy));
+  const commerce = Math.max(0, Math.min(1000, port?.economy ?? 0));
   const target = Math.round(100000 * (1.3 - commerce / 1000));
   const progress = Math.min(100, (invested / Math.max(1, target)) * 100);
   const candidates = getImportCandidates(portId);
@@ -151,9 +154,10 @@ const createMarketEntry = (
   const seed = hash(portId + ':' + goodId);
   const specialty = availableGoods.has(goodId);
   const local = localGoods.has(goodId);
-  const port = getPortData(portId);
+  const port = regularPorts[Number(portId) - 1];
+  const industry = port?.industry ?? 0;
   const capacity = specialty
-    ? (local ? 130 : 75) + Math.floor(port.industry * (local ? 0.1 : 0.055)) + seed % 61
+    ? (local ? 130 : 75) + Math.floor(industry * (local ? 0.1 : 0.055)) + seed % 61
     : 0;
   const stock = specialty
     ? Math.floor(capacity * (local ? 0.68 + (seed % 25) / 100 : 0.42 + (seed % 24) / 100))
@@ -272,14 +276,15 @@ export const sellToMarket = (portId: string, goodId: TradeGoodId, quantity: numb
 export const advanceTradeMarketDay = (): void => {
   Object.entries(state.tradeMarketStocks).forEach(([portId, entries]) => {
     const port = getPortData(portId);
-    if (port.isSupplyPort) return;
+    const city = regularPorts[Number(portId) - 1];
+    if (port.isSupplyPort || !city) return;
     (Object.keys(tradeGoods) as TradeGoodId[]).forEach((goodId) => {
       const entry = entries[goodId];
       if (!entry || !entry.specialty) return;
       const imported = getPortImportedGoods(portId).has(goodId);
       const restock = imported
-        ? Math.max(2, 3 + Math.floor(port.industry / 300))
-        : Math.max(4, 6 + Math.floor(port.industry / 120));
+        ? Math.max(2, 3 + Math.floor(city.industry / 300))
+        : Math.max(4, 6 + Math.floor(city.industry / 120));
       const day = Math.floor(state.timePassed / 1440);
       const demand = hash(`${portId}:${goodId}:${day}`) % 5;
       entry.stock = Math.min(entry.capacity, Math.max(0, entry.stock + restock - demand));
