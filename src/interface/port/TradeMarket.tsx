@@ -83,7 +83,7 @@ export default function TradeMarket() {
   const refresh = () => setRefresh((value) => value + 1);
 
   const fillCargo = () => {
-    if (!selectedShip || (!!activeVoyage && !atDestination) || (!atBase && !atDestination)) return;
+    if (!selectedShip || selectedShip.operationMode === 'scheduled' || (!!activeVoyage && !atDestination) || (!atBase && !atDestination)) return;
     const sellPortId = atDestination ? TRADE_HOME_PORT_ID : destinationPortId;
     const candidates = Object.values(tradeGoods)
       .map((good) => {
@@ -202,7 +202,7 @@ export default function TradeMarket() {
                     </div>
                     <button
                       className={buttonClass}
-                      disabled={(!atBase && !atDestination) || (!!activeVoyage && !atDestination) || getAvailableSpace(shipNumber) <= 0 || state.gold <= 0}
+                      disabled={selectedShip.operationMode === 'scheduled' || (!atBase && !atDestination) || (!!activeVoyage && !atDestination) || getAvailableSpace(shipNumber) <= 0 || state.gold <= 0}
                       onClick={fillCargo}
                     >
                       一鍵裝滿艙
@@ -243,7 +243,7 @@ export default function TradeMarket() {
                         <button className={buttonClass} disabled={(selectedShip.operationMode ?? 'direct') === 'direct' || !!activeVoyage || fleet.filter((ship, index) => index !== shipNumber && (ship.operationMode ?? 'direct') === 'direct').length >= 3} onClick={() => { if (setShipOperationMode(shipNumber, 'direct')) refresh(); }}>設為直營船</button>
                         <button className={buttonClass} disabled={!!activeVoyage || !destinationPortId || destinationPortId === basePortId || destinationPort.isSupplyPort} onClick={() => { if (setShipOperationMode(shipNumber, 'scheduled', destinationPortId)) refresh(); }}>設為定期船（固定目前目的港）</button>
                       </div>
-                      <div className="mt-1 text-sm">定期船會自動採購、航行、出售、採購返程貨物並返航；世界地圖仍會顯示實際船位。直營船最多三艘。</div>
+                      <div className="mt-1 text-sm">定期船會自動採購、航行、出售、採購返程貨物並返航；世界地圖仍會顯示實際船位。定期船不提供手動買賣／派遣操作，需先改回直營船。直營船最多三艘。</div>
                     </div>
                     <div>{atDestination ? '第一批貨物已在目的港自動售出。請先在「採購商品」頁籤購買返航貨物，再按下方按鈕讓船隻依照實際船速與海況返航。' : '選擇目的港，船隻將依照船速與海況實際航行；抵達後自動出售第一批貨物，並開啟當地市場供你採購返航貨物。'}</div>
                     <label className="block">
@@ -331,9 +331,9 @@ export default function TradeMarket() {
                     {dispatchError && <div role="alert" className="mb-2 border border-red-700 bg-red-100 p-2 text-red-800">{dispatchError}</div>}
                     <button
                       className={buttonClass}
-                      disabled={atDestination
+                      disabled={selectedShip.operationMode === 'scheduled' || (atDestination
                         ? !selectedShip.cargo.some((item) => item.type in tradeGoods)
-                        : !atBase || !!activeVoyage || !destinationPortId || !selectedShip.cargo.some((item) => item.type in tradeGoods) || destinationPortId === basePortId || destinationPort.isSupplyPort}
+                        : !atBase || !!activeVoyage || !destinationPortId || !selectedShip.cargo.some((item) => item.type in tradeGoods) || destinationPortId === basePortId || destinationPort.isSupplyPort)}
                       onClick={dispatch}
                     >
                       {atDestination ? '裝貨完成，派船返航' : '派遣前往目的港'}
