@@ -518,7 +518,7 @@ export const createQuarterlyTradeReport = () => {
   const previous = state.quarterlyTradeReports[0];
   const previousGeneratedAt = previous?.generatedAt ?? 0;
   const completed = state.tradeReports.filter(
-    (report) => report.completedAt > previousGeneratedAt,
+    (report) => report.operationMode === 'scheduled' && report.completedAt > previousGeneratedAt,
   );
   const scheduledShips = getPlayerFleet().filter(
     (ship) => ship.operationMode === 'scheduled',
@@ -800,6 +800,7 @@ export const advanceTradeVoyages = () => {
       const destination = getPortData(voyage.destinationPortId);
       completed.push({
         shipName: ship.name,
+        operationMode: ship.operationMode ?? 'direct',
         destinationName: destination.name,
         purchaseCost: voyage.purchaseCost,
         revenue: voyage.revenue,
