@@ -190,6 +190,47 @@ export default function WorldOverview({ onClose }: Props) {
         markerContext.fillStyle = '#fff2c2';
         markerContext.fillText(label, labelX + 7, labelY);
       });
+
+      state.tradeConvoyVoyages.forEach((voyage) => {
+        const convoy = state.tradeConvoys.find((item) => item.id === voyage.convoyId);
+        const leadShipNumber = convoy?.shipNumbers[0];
+        const ship = leadShipNumber === undefined ? undefined : state.fleets['1'].ships[leadShipNumber];
+        if (!convoy || !ship) return;
+        const destination = getPortData(voyage.destinationPortId);
+        const position = voyage.position || getPortData(voyage.originPortId).position;
+        markerContext.beginPath();
+        markerContext.strokeStyle = '#ffe08a';
+        markerContext.lineWidth = 4;
+        markerContext.arc(destination.position.x, destination.position.y, 14, 0, Math.PI * 2);
+        markerContext.stroke();
+        const frame = getStartFrame(ship, true);
+        markerContext.drawImage(shipSprites, frame * 64, 0, 64, 64, position.x - 15, position.y - 15, 30, 30);
+        markerContext.beginPath();
+        markerContext.fillStyle = '#7a2f19';
+        markerContext.strokeStyle = '#fff2c2';
+        markerContext.lineWidth = 1.5;
+        markerContext.arc(position.x + 12, position.y - 12, 9, 0, Math.PI * 2);
+        markerContext.fill();
+        markerContext.stroke();
+        markerContext.fillStyle = '#fff2c2';
+        markerContext.font = 'bold 12px sans-serif';
+        markerContext.textAlign = 'center';
+        markerContext.fillText(String(convoy.shipNumbers.length), position.x + 12, position.y - 8);
+        markerContext.textAlign = 'start';
+        markerContext.font = 'bold 18px sans-serif';
+        const status = voyage.status === 'returning' ? '編隊返航' : voyage.status === 'atDestination' ? '編隊待裝貨' : '編隊前往';
+        const label = `${convoy.name}（${convoy.shipNumbers.length}艘）${status} ${t(destination.name)}`;
+        const labelX = Math.min(Math.max(position.x + 18, 4), WORLD_MAP_COLUMNS - 250);
+        const labelY = Math.max(position.y - 20, 22);
+        const labelWidth = markerContext.measureText(label).width + 14;
+        markerContext.fillStyle = 'rgba(35, 27, 17, 0.9)';
+        markerContext.fillRect(labelX, labelY - 19, labelWidth, 25);
+        markerContext.strokeStyle = '#ffe08a';
+        markerContext.lineWidth = 2;
+        markerContext.strokeRect(labelX, labelY - 19, labelWidth, 25);
+        markerContext.fillStyle = '#fff2c2';
+        markerContext.fillText(label, labelX + 7, labelY);
+      });
     };
 
     let blinkOn = true;
