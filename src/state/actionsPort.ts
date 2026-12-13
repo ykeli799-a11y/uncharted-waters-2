@@ -666,7 +666,10 @@ export const dispatchTradeReturn = (shipNumber: number) => {
 };
 
 export const advanceTradeVoyages = () => {
-  if (!state.tradeVoyages.length) return;
+  if (!state.tradeVoyages.length) {
+    runScheduledShipping();
+    return;
+  }
 
   const completed: TradeReport[] = [];
   let interfaceNeedsUpdate = false;
