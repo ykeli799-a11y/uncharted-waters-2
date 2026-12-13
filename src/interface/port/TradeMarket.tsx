@@ -8,6 +8,8 @@ import {
   dispatchTradeReturn,
   getLastTradeDispatchError,
   setShipOperationMode,
+  createTradeConvoy,
+  disbandTradeConvoy,
   exitBuilding,
   TRADE_HOME_PORT_ID,
 } from '../../state/actionsPort';
@@ -60,6 +62,7 @@ const portsByTradeRegion = Object.fromEntries(
 export default function TradeMarket() {
   const [, setRefresh] = useState(0);
   const [shipNumber, setShipNumber] = useState(0);
+  const [selectedConvoyShips, setSelectedConvoyShips] = useState<number[]>([]);
   const [destinationPortId, setDestinationPortId] = useState('2');
   const [destinationRegion, setDestinationRegion] = useState<TradeRegion>('地中海');
   const [tab, setTab] = useState<'buy' | 'dispatch' | 'reports'>('buy');
@@ -239,6 +242,56 @@ export default function TradeMarket() {
                 )}
                 {tab === 'dispatch' && selectedShip && (
                   <div className="space-y-3">
+                    <section className="border-2 border-[#9a825b] bg-[#f5e9c8] p-3">
+                      <strong>多船編隊編制</strong>
+                      <div className="mt-1 text-sm">選擇至少兩艘尚未出航的直營船，建立共同編隊。航程會受隊伍中最短航程船隻限制。</div>
+                      <div className="mt-2 flex flex-wrap gap-3">
+                        {fleet.map((ship, index) => {
+                          const alreadyGrouped = state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(index));
+                          const busy = state.tradeVoyages.some((voyage) => voyage.shipNumber === index);
+                          const eligible = (ship.operationMode ?? 'direct') === 'direct' && !alreadyGrouped && !busy;
+                          return (
+                            <label key={ship.name + index} className={`flex items-center gap-1 ${eligible ? '' : 'opacity-40'}`}>
+                              <input
+                                type="checkbox"
+                                checked={selectedConvoyShips.includes(index)}
+                                disabled={!eligible}
+                                onChange={(event) => setSelectedConvoyShips((current) =>
+                                  event.target.checked ? [...current, index] : current.filter((number) => number !== index)
+                                )}
+                              />
+                              {ship.name}
+                            </label>
+                          );
+                        })}
+                      </div>
+                      <button
+                        type="button"
+                        className={buttonClass}
+                        disabled={selectedConvoyShips.length < 2 || !destinationPortId || destinationPortId === basePortId || destinationPort.isSupplyPort}
+                        onClick={() => {
+                          if (createTradeConvoy(selectedConvoyShips, destinationPortId)) {
+                            setSelectedConvoyShips([]);
+                            refresh();
+                          } else {
+                            setDispatchError('編隊建立失敗：請確認至少兩艘直營船、沒有重複編隊，且所有船隻都能航行這段路線。');
+                          }
+                        }}
+                      >建立編隊（{selectedConvoyShips.length} 艘）</button>
+                      {state.tradeConvoys.length > 0 && (
+                        <div className="mt-2 border-t border-[#9a825b] pt-2">
+                          {state.tradeConvoys.map((convoy) => (
+                            <div key={convoy.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[#c5b18a] py-1">
+                              <span>
+                                <strong>{convoy.name}</strong>：{convoy.shipNumbers.map((number) => fleet[number]?.name || '未知船隻').join('、')}
+                                ，航線 里斯本 ⇄ {t(getPortData(convoy.destinationPortId).name)}
+                              </span>
+                              <button type="button" className={buttonClass} onClick={() => { if (disbandTradeConvoy(convoy.id)) refresh(); }}>解散編隊</button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </section>
                     <div className="border border-[#9a825b] bg-[#f5e9c8] p-3">
                       <strong>船隻經營模式</strong>
                       <div className="mt-2 flex flex-wrap items-center gap-2">
