@@ -123,6 +123,7 @@ type SavedState = Partial<
     | 'tradeBasePortId'
     | 'tradeMapView'
     | 'tradeVoyages'
+    | 'tradeConvoys'
     | 'tradeReports'
     | 'quarterlyTradeReports'
     | 'tradeMarketStocks'
