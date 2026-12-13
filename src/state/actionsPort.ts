@@ -13,12 +13,13 @@ import { itemData, ItemId } from '../data/itemData';
 import { TradeGoodId, tradeGoods } from '../data/tradeGoods';
 import { buyMarketBatch, clearMarketPriceSession, getMarketQuote, getTradeInvestmentInfo, TRADE_INVESTMENT_STEP, sellToMarket } from './tradeMarket';
 import { getPortData } from '../game/port/portUtils';
-import type { TradeVoyage, TradeReport } from './state';
+import type { TradeVoyage, TradeReport, TradeConvoy } from './state';
 
 import { START_DATE } from '../constants';
 import { getCurrent, getIsSummer, getSeaArea, getWind } from '../game/world/windCurrent';
 import { getVoyageSpeed } from '../game/world/voyageSpeed';
 import { canShipSailRoute } from '../game/world/shipCapabilities';
+import { canConvoySailRoute, getConvoyProfile } from '../game/world/convoys';
 import createMap from '../map';
 import { findSeaRoute, getPositionAtSeaRouteDistance, getSeaRouteHeading, getSeaRouteLength } from '../game/world/seaRoute';
 
@@ -513,6 +514,61 @@ export const setShipOperationMode = (
     ship.operationMode = 'scheduled';
     ship.scheduledDestinationPortId = destinationPortId;
   }
+  updateGeneral();
+  return true;
+};
+
+
+export const createTradeConvoy = (
+  shipNumbers: number[],
+  destinationPortId: string,
+): boolean => {
+  const uniqueNumbers = [...new Set(shipNumbers)];
+  if (uniqueNumbers.length < 2 || uniqueNumbers.length !== shipNumbers.length) return false;
+  if (!destinationPortId || destinationPortId === TRADE_HOME_PORT_ID) return false;
+
+  const members = uniqueNumbers.map((shipNumber) => ({
+    shipNumber,
+    ship: getPlayerFleetShip(shipNumber),
+  }));
+  if (members.some(({ ship }) => !ship || (ship.operationMode ?? 'direct') !== 'direct')) return false;
+  if (members.some(({ shipNumber }) =>
+    state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber) ||
+    state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(shipNumber))
+  )) return false;
+
+  const destination = getPortData(destinationPortId);
+  if (destination.isSupplyPort) return false;
+  const route = getTradeSeaRoute(TRADE_HOME_PORT_ID, destinationPortId);
+  if (!route || route.length < 2) return false;
+  const profileMembers = members.map(({ shipNumber, ship }) => ({
+    shipNumber,
+    ship: ship!,
+  }));
+  if (!canConvoySailRoute(profileMembers, getSeaRouteLength(route))) return false;
+
+  const profile = getConvoyProfile(profileMembers);
+  if (!profile) return false;
+  const convoy: TradeConvoy = {
+    id: `convoy-${Date.now()}-${state.tradeConvoys.length + 1}`,
+    name: `編隊 ${state.tradeConvoys.length + 1}`,
+    shipNumbers: uniqueNumbers,
+    destinationPortId,
+    operationMode: 'direct',
+  };
+  state.tradeConvoys.push(convoy);
+  updateGeneral();
+  return true;
+};
+
+export const disbandTradeConvoy = (convoyId: string): boolean => {
+  const index = state.tradeConvoys.findIndex((convoy) => convoy.id === convoyId);
+  if (index < 0) return false;
+  const convoy = state.tradeConvoys[index];
+  if (convoy.shipNumbers.some((shipNumber) =>
+    state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber)
+  )) return false;
+  state.tradeConvoys.splice(index, 1);
   updateGeneral();
   return true;
 };
