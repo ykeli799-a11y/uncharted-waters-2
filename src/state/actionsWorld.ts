@@ -4,7 +4,7 @@ import { portAdjacentAt } from '../game/port/portUtils';
 import createPort from '../game/port/port';
 import Input from '../input';
 import updateInterface from './updateInterface';
-import { advanceTradeVoyages, updateGeneral } from './actionsPort';
+import { advanceTradeVoyages, createQuarterlyTradeReport, updateGeneral } from './actionsPort';
 import {
   getCurrent,
   getIsSummer,
@@ -90,7 +90,10 @@ export const updateWorldStatus = () => {
 };
 
 export const worldTimeTick = () => {
+  const previousQuarter = Math.floor(state.timePassed / (90 * 1440));
   state.timePassed += 20;
+  const currentQuarter = Math.floor(state.timePassed / (90 * 1440));
+  if (currentQuarter > previousQuarter) createQuarterlyTradeReport();
   advanceTradeVoyages();
 
   if (shouldUpdateWorldStatus()) {

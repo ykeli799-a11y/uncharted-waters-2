@@ -82,6 +82,8 @@ export const addShip = (ship: Omit<Ship, 'sailorId'>) => {
     throw Error('Tried to add a ship to fleet despite no available sailors');
   }
 
+  const directShips = fleet.filter((item) => (item.operationMode ?? 'direct') === 'direct').length;
+  ship.operationMode = directShips < 3 ? 'direct' : 'scheduled';
   fleet.push(ship);
 
   for (let i = 0; i < state.mates.length; i += 1) {
@@ -486,6 +488,97 @@ export const sellTradeGood = (
   return true;
 };
 
+
+export const setShipOperationMode = (
+  shipNumber: number,
+  mode: 'direct' | 'scheduled',
+  destinationPortId?: string,
+): boolean => {
+  const ship = getPlayerFleetShip(shipNumber);
+  if (!ship || state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber)) return false;
+  if (mode === 'direct') {
+    const directCount = getPlayerFleet().filter(
+      (item, index) => index !== shipNumber && (item.operationMode ?? 'direct') === 'direct',
+    ).length;
+    if (directCount >= 3) return false;
+    ship.operationMode = 'direct';
+    ship.scheduledDestinationPortId = undefined;
+  } else {
+    if (!destinationPortId || destinationPortId === TRADE_HOME_PORT_ID) return false;
+    const destination = getPortData(destinationPortId);
+    if (destination.isSupplyPort) return false;
+    ship.operationMode = 'scheduled';
+    ship.scheduledDestinationPortId = destinationPortId;
+  }
+  updateGeneral();
+  return true;
+};
+
+export const createQuarterlyTradeReport = () => {
+  const previous = state.quarterlyTradeReports[0];
+  const previousGeneratedAt = previous?.generatedAt ?? 0;
+  const completed = state.tradeReports.filter(
+    (report) => report.completedAt > previousGeneratedAt,
+  );
+  const scheduledShips = getPlayerFleet().filter(
+    (ship) => ship.operationMode === 'scheduled',
+  );
+  const quarter = Math.floor(state.timePassed / (90 * 1440));
+  const report: import('./state').QuarterlyTradeReport = {
+    quarter,
+    generatedAt: state.timePassed,
+    completedVoyages: completed.length,
+    purchaseCost: completed.reduce((sum, item) => sum + item.purchaseCost, 0),
+    revenue: completed.reduce((sum, item) => sum + item.revenue, 0),
+    profit: completed.reduce((sum, item) => sum + item.profit, 0),
+    scheduledShipCount: scheduledShips.length,
+    shipsAtSea: state.tradeVoyages.filter((voyage) => {
+      const ship = getPlayerFleetShip(voyage.shipNumber);
+      return ship?.operationMode === 'scheduled';
+    }).length,
+  };
+  state.quarterlyTradeReports.unshift(report);
+  updateGeneral();
+};
+
+const runScheduledShipping = () => {
+  getPlayerFleet().forEach((ship, shipNumber) => {
+    if (ship.operationMode !== 'scheduled' || !ship.scheduledDestinationPortId) return;
+    const voyage = state.tradeVoyages.find((item) => item.shipNumber === shipNumber);
+    if (voyage?.status === 'outbound' || voyage?.status === 'returning') return;
+
+    const currentPortId = voyage?.status === 'atDestination'
+      ? voyage.destinationPortId
+      : TRADE_HOME_PORT_ID;
+    const targetPortId = voyage?.status === 'atDestination'
+      ? TRADE_HOME_PORT_ID
+      : ship.scheduledDestinationPortId;
+    const candidates = Object.values(tradeGoods)
+      .map((good) => {
+        const buy = getMarketQuote(currentPortId, good.id);
+        const sell = getMarketQuote(targetPortId, good.id, true);
+        return { id: good.id, price: buy.price, stock: buy.stock, available: buy.available, margin: sell.price - buy.price };
+      })
+      .filter((item) => item.available && item.stock > 0 && item.price > 0 && item.margin > 0)
+      .sort((left, right) => right.margin - left.margin);
+
+    for (const good of candidates) {
+      const space = getAvailableSpace(shipNumber);
+      if (space <= 0 || state.gold <= 0) break;
+      const quantity = Math.min(good.stock, space, Math.floor(state.gold / good.price));
+      if (quantity > 0) buyTradeGood(shipNumber, good.id, quantity);
+    }
+
+    const hasTradeCargo = ship.cargo.some((item) => item.type in tradeGoods);
+    if (!hasTradeCargo) return;
+    if (voyage?.status === 'atDestination') {
+      dispatchTradeReturn(shipNumber);
+    } else if (!voyage) {
+      dispatchTradeShip(shipNumber, ship.scheduledDestinationPortId);
+    }
+  });
+};
+
 let lastTradeDispatchError = '';
 export const getLastTradeDispatchError = () => lastTradeDispatchError;
 
@@ -573,7 +666,10 @@ export const dispatchTradeReturn = (shipNumber: number) => {
 };
 
 export const advanceTradeVoyages = () => {
-  if (!state.tradeVoyages.length) return;
+  if (!state.tradeVoyages.length) {
+    runScheduledShipping();
+    return;
+  }
 
   const completed: TradeReport[] = [];
   let interfaceNeedsUpdate = false;
@@ -733,4 +829,5 @@ export const advanceTradeVoyages = () => {
   state.tradeVoyages = activeVoyages;
 
   if (interfaceNeedsUpdate) updateGeneral();
+  runScheduledShipping();
 };

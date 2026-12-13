@@ -7,6 +7,7 @@ import {
   dispatchTradeShip,
   dispatchTradeReturn,
   getLastTradeDispatchError,
+  setShipOperationMode,
   exitBuilding,
   TRADE_HOME_PORT_ID,
 } from '../../state/actionsPort';
@@ -170,13 +171,19 @@ export default function TradeMarket() {
                     >
                       {fleet.map((ship, index) => (
                         <option value={index} key={ship.id + ship.name}>
-                          {ship.name}
+                          {ship.name}（{(ship.operationMode ?? 'direct') === 'direct' ? '直營' : '定期'}）
                         </option>
                       ))}
                     </select>
                   </label>
                   {selectedShip && (
-                    <span>船艙剩餘：{getAvailableSpace(shipNumber)} 單位</span>
+                    <>
+                      <span>船艙剩餘：{getAvailableSpace(shipNumber)} 單位</span>
+                      <span>經營方式：{(selectedShip.operationMode ?? 'direct') === 'direct' ? '直營船' : '定期船'}</span>
+                      {(selectedShip.operationMode ?? 'direct') === 'scheduled' && (
+                        <span>固定航線：里斯本 ⇄ {selectedShip.scheduledDestinationPortId ? t(getPortData(selectedShip.scheduledDestinationPortId).name) : '尚未設定'}</span>
+                      )}
+                    </>
                   )}
                   {activeVoyage && (
                     <span className="text-red-700">
@@ -230,6 +237,14 @@ export default function TradeMarket() {
                 )}
                 {tab === 'dispatch' && selectedShip && (
                   <div className="space-y-3">
+                    <div className="border border-[#9a825b] bg-[#f5e9c8] p-3">
+                      <strong>船隻經營模式</strong>
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <button className={buttonClass} disabled={(selectedShip.operationMode ?? 'direct') === 'direct' || !!activeVoyage || fleet.filter((ship, index) => index !== shipNumber && (ship.operationMode ?? 'direct') === 'direct').length >= 3} onClick={() => { if (setShipOperationMode(shipNumber, 'direct')) refresh(); }}>設為直營船</button>
+                        <button className={buttonClass} disabled={!!activeVoyage || !destinationPortId || destinationPortId === basePortId || destinationPort.isSupplyPort} onClick={() => { if (setShipOperationMode(shipNumber, 'scheduled', destinationPortId)) refresh(); }}>設為定期船（固定目前目的港）</button>
+                      </div>
+                      <div className="mt-1 text-sm">定期船會自動採購、航行、出售、採購返程貨物並返航；世界地圖仍會顯示實際船位。直營船最多三艘。</div>
+                    </div>
                     <div>{atDestination ? '第一批貨物已在目的港自動售出。請先在「採購商品」頁籤購買返航貨物，再按下方按鈕讓船隻依照實際船速與海況返航。' : '選擇目的港，船隻將依照船速與海況實際航行；抵達後自動出售第一批貨物，並開啟當地市場供你採購返航貨物。'}</div>
                     <label className="block">
                       {atDestination ? '返航目的港：' : '目的港：'}
@@ -340,6 +355,12 @@ export default function TradeMarket() {
                         </div>
                       );
                     })}
+                    {state.quarterlyTradeReports.map((report) => (
+                      <div className="border-b border-[#9a825b] py-2" key={`quarter-${report.generatedAt}`}>
+                        <strong>季度結算 {report.quarter + 1}</strong>：定期船 {report.scheduledShipCount} 艘、海上航行 {report.shipsAtSea} 艘；完成航程 {report.completedVoyages} 次；營收 {report.revenue.toLocaleString()}、成本 {report.purchaseCost.toLocaleString()}，
+                        <strong className={report.profit >= 0 ? 'text-green-800' : 'text-red-700'}>{report.profit >= 0 ? '獲利' : '虧損'} {Math.abs(report.profit).toLocaleString()}</strong>
+                      </div>
+                    ))}
                     {state.tradeReports.map((report, index) => (
                       <div className="border-b border-[#9a825b] py-2" key={report.completedAt + report.shipName + index}>
                         {report.shipName} 往返 {t(report.destinationName)}：成本 {report.purchaseCost.toLocaleString()}，

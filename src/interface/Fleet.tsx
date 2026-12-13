@@ -46,7 +46,7 @@ export default function Fleet() {
         className="w-[1280px] h-[608px]"
         style={{ background: `url('${backgroundImage}')` }}
       >
-        {getPlayerFleet().map((ship, i) => (
+        {getPlayerFleet().filter((ship) => (ship.operationMode ?? 'direct') === 'direct').slice(0, 3).map((ship, i) => (
           <img
             src={Assets.ships(ship.id)}
             alt=""
