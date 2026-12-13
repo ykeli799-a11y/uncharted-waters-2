@@ -18,6 +18,7 @@ import type { TradeVoyage, TradeReport } from './state';
 import { START_DATE } from '../constants';
 import { getCurrent, getIsSummer, getSeaArea, getWind } from '../game/world/windCurrent';
 import { getVoyageSpeed } from '../game/world/voyageSpeed';
+import { canShipSailRoute } from '../game/world/shipCapabilities';
 import createMap from '../map';
 import { findSeaRoute, getPositionAtSeaRouteDistance, getSeaRouteHeading, getSeaRouteLength } from '../game/world/seaRoute';
 
@@ -507,6 +508,8 @@ export const setShipOperationMode = (
     if (!destinationPortId || destinationPortId === TRADE_HOME_PORT_ID) return false;
     const destination = getPortData(destinationPortId);
     if (destination.isSupplyPort) return false;
+    const route = getTradeSeaRoute(TRADE_HOME_PORT_ID, destinationPortId);
+    if (!route || !canShipSailRoute(ship.id, getSeaRouteLength(route))) return false;
     ship.operationMode = 'scheduled';
     ship.scheduledDestinationPortId = destinationPortId;
   }
@@ -600,6 +603,7 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string)
   if (!route || route.length < 2) { lastTradeDispatchError = `航線計算失敗：${from.name} 到 ${to.name} 找不到連通的海路。`; return false; }
   const routeLength = getSeaRouteLength(route);
   if (!Number.isFinite(routeLength) || routeLength <= 0) { lastTradeDispatchError = '航線長度無效，船隊未派出。'; return false; }
+  if (!canShipSailRoute(ship.id, routeLength)) { lastTradeDispatchError = '這種船型不適合這段航程，請改用耐航性更高的船隻。'; return false; }
   const purchaseCost = goods.reduce((total, item) => {
     const id = item.type as TradeGoodId;
     return total + getMarketQuote(from.id, id).price * item.quantity;
@@ -647,7 +651,7 @@ export const dispatchTradeReturn = (shipNumber: number) => {
 
   const homePortId = TRADE_HOME_PORT_ID;
   const route = getTradeSeaRoute(homePortId, voyage.destinationPortId);
-  if (!route || route.length < 2) return false;
+  if (!route || route.length < 2 || !canShipSailRoute(ship.id, getSeaRouteLength(route))) return false;
 
   clearMarketPriceSession(voyage.destinationPortId);
 

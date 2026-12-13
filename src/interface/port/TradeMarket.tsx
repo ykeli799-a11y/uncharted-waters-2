@@ -17,6 +17,7 @@ import { getMarketQuote, getTradeGoodCategory } from '../../state/tradeMarket';
 import { regularPorts } from '../../data/portData';
 import { getPortData } from '../../game/port/portUtils';
 import { t } from '../../i18n/zhHant';
+import { getShipCapabilities } from '../../game/world/shipCapabilities';
 
 const buttonClass =
   'px-4 py-2 m-1 border-2 border-[#6b4b2b] bg-[#ead7a5] text-black text-xl disabled:opacity-40';
@@ -171,7 +172,7 @@ export default function TradeMarket() {
                     >
                       {fleet.map((ship, index) => (
                         <option value={index} key={ship.id + ship.name}>
-                          {ship.name}（{(ship.operationMode ?? 'direct') === 'direct' ? '直營' : '定期'}）
+                          {ship.name}（{getShipCapabilities(ship.id).roleLabel}・{(ship.operationMode ?? 'direct') === 'direct' ? '直營' : '定期'}）
                         </option>
                       ))}
                     </select>
@@ -179,6 +180,7 @@ export default function TradeMarket() {
                   {selectedShip && (
                     <>
                       <span>船艙剩餘：{getAvailableSpace(shipNumber)} 單位</span>
+                      <span>船型：{getShipCapabilities(selectedShip.id).roleLabel}／{getShipCapabilities(selectedShip.id).rangeLabel}</span>
                       <span>經營方式：{(selectedShip.operationMode ?? 'direct') === 'direct' ? '直營船' : '定期船'}</span>
                       {(selectedShip.operationMode ?? 'direct') === 'scheduled' && (
                         <span>固定航線：里斯本 ⇄ {selectedShip.scheduledDestinationPortId ? t(getPortData(selectedShip.scheduledDestinationPortId).name) : '尚未設定'}</span>
