@@ -475,7 +475,7 @@ export const sellTradeGood = (
 ) => {
   const ship = state.fleets['1'].ships[shipNumber];
   if (!ship || !Number.isInteger(quantity) || quantity <= 0) return false;
-  if (state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber)) return false;
+  if (state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber) || state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(shipNumber) && state.tradeConvoyVoyages.some((voyage) => voyage.convoyId === convoy.id))) return false;
   const cargo = ship.cargo.find((item) => item.type === goodId);
   if (!cargo || cargo.quantity < quantity) return false;
 
@@ -500,7 +500,7 @@ export const setShipOperationMode = (
   destinationPortId?: string,
 ): boolean => {
   const ship = getPlayerFleetShip(shipNumber);
-  if (!ship || state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber)) return false;
+  if (!ship || state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber) || state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(shipNumber))) return false;
   if (mode === 'direct') {
     const directCount = getPlayerFleet().filter(
       (item, index) => index !== shipNumber && (item.operationMode ?? 'direct') === 'direct',
@@ -621,7 +621,7 @@ export const disbandTradeConvoy = (convoyId: string): boolean => {
   const index = state.tradeConvoys.findIndex((convoy) => convoy.id === convoyId);
   if (index < 0) return false;
   const convoy = state.tradeConvoys[index];
-  if (convoy.shipNumbers.some((shipNumber) =>
+  if (state.tradeConvoyVoyages.some((voyage) => voyage.convoyId === convoyId) || convoy.shipNumbers.some((shipNumber) =>
     state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber)
   )) return false;
   state.tradeConvoys.splice(index, 1);
