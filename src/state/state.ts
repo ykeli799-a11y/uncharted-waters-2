@@ -50,6 +50,7 @@ export interface TradeVoyage {
 
 export interface TradeReport {
   shipName: string;
+  operationMode?: 'direct' | 'scheduled';
   destinationName: string;
   purchaseCost: number;
   revenue: number;
