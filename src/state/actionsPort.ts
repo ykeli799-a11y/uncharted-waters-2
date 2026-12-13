@@ -13,13 +13,13 @@ import { itemData, ItemId } from '../data/itemData';
 import { TradeGoodId, tradeGoods } from '../data/tradeGoods';
 import { buyMarketBatch, clearMarketPriceSession, getMarketQuote, getTradeInvestmentInfo, TRADE_INVESTMENT_STEP, sellToMarket } from './tradeMarket';
 import { getPortData } from '../game/port/portUtils';
-import type { TradeVoyage, TradeReport, TradeConvoy } from './state';
+import type { TradeVoyage, TradeReport, TradeConvoy, TradeConvoyVoyage } from './state';
 
 import { START_DATE } from '../constants';
 import { getCurrent, getIsSummer, getSeaArea, getWind } from '../game/world/windCurrent';
 import { getVoyageSpeed } from '../game/world/voyageSpeed';
 import { canShipSailRoute } from '../game/world/shipCapabilities';
-import { canConvoySailRoute, getConvoyProfile } from '../game/world/convoys';
+import { canConvoySailRoute, getConvoyProfile, getConvoyMovementSpeed } from '../game/world/convoys';
 import createMap from '../map';
 import { findSeaRoute, getPositionAtSeaRouteDistance, getSeaRouteHeading, getSeaRouteLength } from '../game/world/seaRoute';
 
@@ -435,13 +435,17 @@ export const buyTradeGood = (
   const ship = state.fleets['1'].ships[shipNumber];
   if (!ship || !Number.isInteger(quantity) || quantity <= 0) return false;
   const activeVoyage = state.tradeVoyages.find((voyage) => voyage.shipNumber === shipNumber);
-  if (activeVoyage && activeVoyage.status !== 'atDestination') return false;
+  const convoy = state.tradeConvoys.find((item) => item.shipNumbers.includes(shipNumber));
+  const activeConvoyVoyage = convoy ? state.tradeConvoyVoyages.find((voyage) => voyage.convoyId === convoy.id) : undefined;
+  if ((activeVoyage && activeVoyage.status !== 'atDestination') || (activeConvoyVoyage && activeConvoyVoyage.status !== 'atDestination')) return false;
 
   const availableSpace = getAvailableSpace(shipNumber);
   const port = getPortData(
     activeVoyage?.status === 'atDestination'
       ? activeVoyage.destinationPortId
-      : TRADE_HOME_PORT_ID,
+      : activeConvoyVoyage?.status === 'atDestination'
+        ? activeConvoyVoyage.destinationPortId
+        : TRADE_HOME_PORT_ID,
   );
   if (port.isSupplyPort) return false;
   if (quantity > availableSpace) return false;
@@ -458,9 +462,8 @@ export const buyTradeGood = (
     ship.cargo.push({ type: goodId, quantity });
   }
   state.gold -= total;
-  if (activeVoyage?.status === 'atDestination') {
-    activeVoyage.purchaseCost += total;
-  }
+  if (activeVoyage?.status === 'atDestination') activeVoyage.purchaseCost += total;
+  if (activeConvoyVoyage?.status === 'atDestination') activeConvoyVoyage.purchaseCost += total;
   updateGeneral();
   return true;
 };
@@ -472,7 +475,7 @@ export const sellTradeGood = (
 ) => {
   const ship = state.fleets['1'].ships[shipNumber];
   if (!ship || !Number.isInteger(quantity) || quantity <= 0) return false;
-  if (state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber)) return false;
+  if (state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber) || state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(shipNumber) && state.tradeConvoyVoyages.some((voyage) => voyage.convoyId === convoy.id))) return false;
   const cargo = ship.cargo.find((item) => item.type === goodId);
   if (!cargo || cargo.quantity < quantity) return false;
 
@@ -497,7 +500,7 @@ export const setShipOperationMode = (
   destinationPortId?: string,
 ): boolean => {
   const ship = getPlayerFleetShip(shipNumber);
-  if (!ship || state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber)) return false;
+  if (!ship || state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber) || state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(shipNumber))) return false;
   if (mode === 'direct') {
     const directCount = getPlayerFleet().filter(
       (item, index) => index !== shipNumber && (item.operationMode ?? 'direct') === 'direct',
@@ -561,11 +564,64 @@ export const createTradeConvoy = (
   return true;
 };
 
+export const dispatchTradeConvoy = (convoyId: string): boolean => {
+  const convoy = state.tradeConvoys.find((item) => item.id === convoyId);
+  if (!convoy || state.tradeConvoyVoyages.some((voyage) => voyage.convoyId === convoyId)) return false;
+  if (state.portId !== TRADE_HOME_PORT_ID) return false;
+  const members = convoy.shipNumbers.map((shipNumber) => ({ shipNumber, ship: getPlayerFleetShip(shipNumber) }));
+  if (members.some(({ ship, shipNumber }) => !ship || (ship.operationMode ?? 'direct') !== 'direct' ||
+    state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber) ||
+    !ship.cargo.some((item) => item.type in tradeGoods))) return false;
+  const route = getTradeSeaRoute(TRADE_HOME_PORT_ID, convoy.destinationPortId);
+  if (!route || route.length < 2) return false;
+  const profileMembers = members.map(({ shipNumber, ship }) => ({ shipNumber, ship: ship! }));
+  if (!canConvoySailRoute(profileMembers, getSeaRouteLength(route))) return false;
+  const purchaseCost = members.reduce((total, { ship }) => total + ship!.cargo.reduce((sum, item) => {
+    if (!(item.type in tradeGoods)) return sum;
+    return sum + getMarketQuote(TRADE_HOME_PORT_ID, item.type as TradeGoodId).price * item.quantity;
+  }, 0), 0);
+  const voyage: TradeConvoyVoyage = {
+    convoyId, originPortId: TRADE_HOME_PORT_ID, destinationPortId: convoy.destinationPortId,
+    status: 'outbound', elapsedDays: 0, travelDays: Math.max(1, Math.ceil(getSeaRouteLength(route))),
+    purchaseCost, revenue: 0, position: route[0], distanceTravelled: 0, routeLength: getSeaRouteLength(route),
+  };
+  state.tradeConvoyVoyages.push(voyage);
+  clearMarketPriceSession(TRADE_HOME_PORT_ID);
+  state.tradeMapView = true;
+  state.portId = TRADE_HOME_PORT_ID;
+  state.buildingId = null;
+  updateGeneral();
+  return true;
+};
+
+export const dispatchTradeConvoyReturn = (convoyId: string): boolean => {
+  const voyage = state.tradeConvoyVoyages.find((item) => item.convoyId === convoyId && item.status === 'atDestination');
+  const convoy = state.tradeConvoys.find((item) => item.id === convoyId);
+  if (!voyage || !convoy) return false;
+  const members = convoy.shipNumbers.map((shipNumber) => getPlayerFleetShip(shipNumber));
+  if (members.some((ship) => !ship || !ship.cargo.some((item) => item.type in tradeGoods))) return false;
+  const route = getTradeSeaRoute(TRADE_HOME_PORT_ID, voyage.destinationPortId);
+  if (!route || route.length < 2) return false;
+  const profileMembers = convoy.shipNumbers.map((shipNumber) => ({ shipNumber, ship: getPlayerFleetShip(shipNumber) }))
+    .filter((member): member is { shipNumber: number; ship: Ship } => !!member.ship);
+  if (!canConvoySailRoute(profileMembers, getSeaRouteLength(route))) return false;
+  clearMarketPriceSession(voyage.destinationPortId);
+  voyage.status = 'returning';
+  voyage.elapsedDays = 0;
+  voyage.distanceTravelled = 0;
+  voyage.position = route[route.length - 1];
+  voyage.routeLength = getSeaRouteLength(route);
+  voyage.weatherArea = undefined;
+  state.buildingId = null;
+  updateGeneral();
+  return true;
+};
+
 export const disbandTradeConvoy = (convoyId: string): boolean => {
   const index = state.tradeConvoys.findIndex((convoy) => convoy.id === convoyId);
   if (index < 0) return false;
   const convoy = state.tradeConvoys[index];
-  if (convoy.shipNumbers.some((shipNumber) =>
+  if (state.tradeConvoyVoyages.some((voyage) => voyage.convoyId === convoyId) || convoy.shipNumbers.some((shipNumber) =>
     state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber)
   )) return false;
   state.tradeConvoys.splice(index, 1);
@@ -647,7 +703,7 @@ export const dispatchTradeShip = (shipNumber: number, destinationPortId: string)
   const basePortId = TRADE_HOME_PORT_ID;
   if (!ship) { lastTradeDispatchError = '找不到所選船隻。'; return false; }
   if (!basePortId || state.portId !== basePortId) { lastTradeDispatchError = `出發港狀態不符（目前港口 ${state.portId ?? '無'}，根據地 ${basePortId ?? '無'}）。`; return false; }
-  if (state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber)) { lastTradeDispatchError = '這艘船已有進行中的航程。'; return false; }
+  if (state.tradeVoyages.some((voyage) => voyage.shipNumber === shipNumber) || state.tradeConvoys.some((convoy) => convoy.shipNumbers.includes(shipNumber))) { lastTradeDispatchError = '這艘船已有航程或屬於編隊，請從編隊管理派遣。'; return false; }
   const goods = ship.cargo.filter((item) => item.type in tradeGoods);
   if (!goods.length) { lastTradeDispatchError = '船上沒有可交易的商品。'; return false; }
   if (destinationPortId === basePortId) { lastTradeDispatchError = '目的港不能與根據地相同。'; return false; }
@@ -725,8 +781,112 @@ export const dispatchTradeReturn = (shipNumber: number) => {
   return true;
 };
 
+const advanceTradeConvoyVoyages = (): boolean => {
+  let changed = false;
+  const completed: TradeReport[] = [];
+  state.tradeConvoyVoyages.forEach((voyage) => {
+    if (voyage.status === 'atDestination') return;
+    const convoy = state.tradeConvoys.find((item) => item.id === voyage.convoyId);
+    if (!convoy) return;
+    const members = convoy.shipNumbers.map((shipNumber) => ({ shipNumber, ship: getPlayerFleetShip(shipNumber) }))
+      .filter((member): member is { shipNumber: number; ship: Ship } => !!member.ship);
+    if (members.length < 2) return;
+    const outboundRoute = getTradeSeaRoute(voyage.originPortId, voyage.destinationPortId);
+    if (!outboundRoute || outboundRoute.length < 2) return;
+    const route = voyage.status === 'outbound' ? outboundRoute : [...outboundRoute].reverse();
+    const routeLength = getSeaRouteLength(route);
+    const distance = Math.max(0, voyage.distanceTravelled ?? 0);
+    const position = voyage.position ?? getPositionAtSeaRouteDistance(route, distance);
+    const seaArea = getSeaArea(position);
+    if (voyage.weatherArea !== seaArea || state.timePassed % 240 === 0 ||
+      voyage.windDirection === undefined || voyage.currentDirection === undefined) {
+      const summer = getIsSummer(START_DATE, state.timePassed);
+      const wind = getWind(seaArea, summer);
+      const current = getCurrent(seaArea);
+      voyage.weatherArea = seaArea;
+      voyage.windSpeed = wind.speed;
+      voyage.windDirection = wind.direction;
+      voyage.currentSpeed = current.speed;
+      voyage.currentDirection = current.direction;
+    }
+    const wind = { direction: voyage.windDirection ?? 0, speed: voyage.windSpeed ?? 0 };
+    const current = { direction: voyage.currentDirection ?? 0, speed: voyage.currentSpeed ?? 0 };
+    const heading = getSeaRouteHeading(route, distance);
+    const memberSpeeds = members.map(({ ship, shipNumber }) => {
+      const mate = state.mates.find(({ role }) => role === shipNumber);
+      const sailor = mate ? getSailor(mate.sailorId) : undefined;
+      const captain = sailor || { navigationLevel: 0, stats: {
+        leadership: 0, seamanship: 50, knowledge: 0, intuition: 0, courage: 0,
+        swordplay: 0, charm: 0, luck: 0,
+      }};
+      return getVoyageSpeed(ship, captain, heading, wind, current);
+    });
+    const speed = getConvoyMovementSpeed(memberSpeeds);
+    if (speed <= 0) return;
+    const nextDistance = Math.min(routeLength, distance + speed / 80);
+    voyage.distanceTravelled = nextDistance;
+    voyage.position = getPositionAtSeaRouteDistance(route, nextDistance);
+    voyage.elapsedDays = nextDistance / Math.max(routeLength, 1);
+    voyage.routeLength = routeLength;
+    changed = true;
+    if (nextDistance < routeLength) return;
+    if (voyage.status === 'outbound') {
+      const destination = getPortData(voyage.destinationPortId);
+      if (destination.isSupplyPort) return;
+      members.forEach(({ ship }) => {
+        ship.cargo = ship.cargo.filter((item) => {
+          if (!(item.type in tradeGoods)) return true;
+          const goodId = item.type as TradeGoodId;
+          const quote = getMarketQuote(destination.id, goodId, true);
+          voyage.revenue += quote.price * item.quantity;
+          sellToMarket(destination.id, goodId, item.quantity);
+          return false;
+        });
+      });
+      state.gold += voyage.revenue;
+      voyage.status = 'atDestination';
+      voyage.elapsedDays = 0;
+      voyage.distanceTravelled = 0;
+      voyage.position = route[route.length - 1];
+      voyage.weatherArea = undefined;
+      state.portId = TRADE_HOME_PORT_ID;
+      state.buildingId = '1';
+    } else {
+      const home = getPortData(TRADE_HOME_PORT_ID);
+      let returnRevenue = 0;
+      members.forEach(({ ship }) => {
+        ship.cargo.forEach((item) => {
+          if (!(item.type in tradeGoods) || home.isSupplyPort) return;
+          const goodId = item.type as TradeGoodId;
+          const quote = getMarketQuote(home.id, goodId, true);
+          returnRevenue += quote.price * item.quantity;
+          sellToMarket(home.id, goodId, item.quantity);
+        });
+        ship.cargo = ship.cargo.filter((item) => !(item.type in tradeGoods));
+      });
+      voyage.revenue += returnRevenue;
+      state.gold += returnRevenue;
+      completed.push({
+        shipName: convoy.name, operationMode: 'direct',
+        destinationName: getPortData(voyage.destinationPortId).name,
+        purchaseCost: voyage.purchaseCost, revenue: voyage.revenue,
+        profit: voyage.revenue - voyage.purchaseCost, completedAt: state.timePassed,
+      });
+      state.portId = TRADE_HOME_PORT_ID;
+      state.buildingId = '1';
+      members.forEach(({ shipNumber }) => autoSupplyShip(shipNumber, true));
+    }
+  });
+  if (completed.length) state.tradeReports.unshift(...completed);
+  state.tradeConvoyVoyages = state.tradeConvoyVoyages.filter((voyage) =>
+    voyage.status !== 'returning' || (voyage.distanceTravelled ?? 0) < (voyage.routeLength ?? Number.POSITIVE_INFINITY));
+  return changed || completed.length > 0;
+};
+
 export const advanceTradeVoyages = () => {
+  const convoyChanged = advanceTradeConvoyVoyages();
   if (!state.tradeVoyages.length) {
+    if (convoyChanged) updateGeneral();
     runScheduledShipping();
     return;
   }
@@ -889,6 +1049,6 @@ export const advanceTradeVoyages = () => {
   }
   state.tradeVoyages = activeVoyages;
 
-  if (interfaceNeedsUpdate) updateGeneral();
+  if (interfaceNeedsUpdate || convoyChanged) updateGeneral();
   runScheduledShipping();
 };

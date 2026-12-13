@@ -6,6 +6,8 @@ import {
   buyTradeGood,
   dispatchTradeShip,
   dispatchTradeReturn,
+  dispatchTradeConvoy,
+  dispatchTradeConvoyReturn,
   getLastTradeDispatchError,
   setShipOperationMode,
   createTradeConvoy,
@@ -69,13 +71,17 @@ export default function TradeMarket() {
   const [dispatchError, setDispatchError] = useState('');
   const fleet = getPlayerFleet();
   const selectedShip = fleet[shipNumber];
-  const activeVoyage = state.tradeVoyages.find(
-    (voyage) => voyage.shipNumber === shipNumber,
-  );
-  const atDestination = activeVoyage?.status === 'atDestination';
-  const currentPortId = atDestination
+  const activeVoyage = state.tradeVoyages.find((voyage) => voyage.shipNumber === shipNumber);
+  const activeConvoy = state.tradeConvoys.find((convoy) => convoy.shipNumbers.includes(shipNumber));
+  const activeConvoyVoyage = activeConvoy ? state.tradeConvoyVoyages.find((voyage) => voyage.convoyId === activeConvoy.id) : undefined;
+  const atDestination = activeVoyage?.status === 'atDestination' || activeConvoyVoyage?.status === 'atDestination';
+  const currentPortId = activeVoyage?.status === 'atDestination'
     ? activeVoyage.destinationPortId
-    : TRADE_HOME_PORT_ID;
+    : activeConvoyVoyage?.status === 'atDestination'
+      ? activeConvoyVoyage.destinationPortId
+      : TRADE_HOME_PORT_ID;
+  const activeConvoyMembersReady = !!activeConvoy && activeConvoy.shipNumbers.every((number) =>
+    fleet[number]?.cargo.some((item) => item.type in tradeGoods));
   const currentPort = getPortData(currentPortId);
   const basePortId = TRADE_HOME_PORT_ID;
   const atBase = currentPortId === basePortId;
@@ -87,7 +93,7 @@ export default function TradeMarket() {
   const refresh = () => setRefresh((value) => value + 1);
 
   const fillCargo = () => {
-    if (!selectedShip || selectedShip.operationMode === 'scheduled' || (!!activeVoyage && !atDestination) || (!atBase && !atDestination)) return;
+    if (!selectedShip || selectedShip.operationMode === 'scheduled' || (!!activeVoyage && !atDestination) || (!!activeConvoyVoyage && !atDestination) || (!atBase && !atDestination)) return;
     const sellPortId = atDestination ? TRADE_HOME_PORT_ID : destinationPortId;
     const candidates = Object.values(tradeGoods)
       .map((good) => {
@@ -118,9 +124,13 @@ export default function TradeMarket() {
 
   const dispatch = () => {
     setDispatchError('');
-    const dispatched = atDestination
-      ? dispatchTradeReturn(shipNumber)
-      : dispatchTradeShip(shipNumber, destinationPortId);
+    const dispatched = activeConvoy
+      ? atDestination
+        ? dispatchTradeConvoyReturn(activeConvoy.id)
+        : dispatchTradeConvoy(activeConvoy.id)
+      : atDestination
+        ? dispatchTradeReturn(shipNumber)
+        : dispatchTradeShip(shipNumber, destinationPortId);
     if (dispatched) {
       setTab('dispatch');
       refresh();
@@ -280,15 +290,26 @@ export default function TradeMarket() {
                       >建立編隊（{selectedConvoyShips.length} 艘）</button>
                       {state.tradeConvoys.length > 0 && (
                         <div className="mt-2 border-t border-[#9a825b] pt-2">
-                          {state.tradeConvoys.map((convoy) => (
-                            <div key={convoy.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[#c5b18a] py-1">
-                              <span>
-                                <strong>{convoy.name}</strong>：{convoy.shipNumbers.map((number) => fleet[number]?.name || '未知船隻').join('、')}
-                                ，航線 里斯本 ⇄ {t(getPortData(convoy.destinationPortId).name)}
-                              </span>
-                              <button type="button" className={buttonClass} onClick={() => { if (disbandTradeConvoy(convoy.id)) refresh(); }}>解散編隊</button>
-                            </div>
-                          ))}
+                          {state.tradeConvoys.map((convoy) => {
+                            const voyage = state.tradeConvoyVoyages.find((item) => item.convoyId === convoy.id);
+                            const membersReady = convoy.shipNumbers.every((number) => fleet[number]?.cargo.some((item) => item.type in tradeGoods));
+                            return (
+                              <div key={convoy.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[#c5b18a] py-1">
+                                <span>
+                                  <strong>{convoy.name}</strong>（{convoy.shipNumbers.length}艘）：{convoy.shipNumbers.map((number) => fleet[number]?.name || '未知船隻').join('、')}
+                                  ，航線 里斯本 ⇄ {t(getPortData(convoy.destinationPortId).name)}
+                                  {voyage ? `｜${voyage.status === 'outbound' ? '共同航行中' : voyage.status === 'atDestination' ? '全隊已抵達' : '全隊返航中'}` : '｜待派遣'}
+                                </span>
+                                <div className="flex flex-wrap gap-1">
+                                  <button type="button" className={buttonClass} disabled={!!voyage && voyage.status !== 'atDestination' || (!voyage && !membersReady) || (voyage?.status === 'atDestination' && !membersReady)} onClick={() => {
+                                    const ok = voyage?.status === 'atDestination' ? dispatchTradeConvoyReturn(convoy.id) : dispatchTradeConvoy(convoy.id);
+                                    if (ok) refresh(); else setDispatchError('編隊派遣失敗：請確認全隊船隻均已裝貨、沒有其他航程，且整隊航程符合最短航程船的限制。');
+                                  }}>{voyage?.status === 'atDestination' ? '全隊返航' : voyage ? '航行中' : '整隊出航'}</button>
+                                  <button type="button" className={buttonClass} disabled={!!voyage} onClick={() => { if (disbandTradeConvoy(convoy.id)) refresh(); }}>解散編隊</button>
+                                </div>
+                              </div>
+                            );
+                          })}
                         </div>
                       )}
                     </section>
@@ -386,16 +407,16 @@ export default function TradeMarket() {
                     {dispatchError && <div role="alert" className="mb-2 border border-red-700 bg-red-100 p-2 text-red-800">{dispatchError}</div>}
                     <button
                       className={buttonClass}
-                      disabled={selectedShip.operationMode === 'scheduled' || (atDestination
-                        ? !selectedShip.cargo.some((item) => item.type in tradeGoods)
-                        : !atBase || !!activeVoyage || !destinationPortId || !selectedShip.cargo.some((item) => item.type in tradeGoods) || destinationPortId === basePortId || destinationPort.isSupplyPort)}
+                      disabled={selectedShip.operationMode === 'scheduled' || (activeConvoy
+                        ? (activeConvoyVoyage?.status === 'outbound' || activeConvoyVoyage?.status === 'returning' || (atDestination ? !activeConvoyMembersReady : !atBase || !activeConvoyMembersReady))
+                        : (atDestination ? !selectedShip.cargo.some((item) => item.type in tradeGoods) : !atBase || !!activeVoyage || !destinationPortId || !selectedShip.cargo.some((item) => item.type in tradeGoods) || destinationPortId === basePortId || destinationPort.isSupplyPort))}
                       onClick={dispatch}
                     >
                       {atDestination ? '裝貨完成，派船返航' : '派遣前往目的港'}
                     </button>
                     {!atBase && !atDestination && <div className="text-red-700">船隻尚未抵達目的港，暫時不能派遣返航。</div>}
-                    {activeVoyage?.status === 'outbound' && <div>船隻正在前往目的港。</div>}
-                    {activeVoyage?.status === 'returning' && <div>船隻正在載貨返航。</div>}
+                    {(activeVoyage?.status === 'outbound' || activeConvoyVoyage?.status === 'outbound') && <div>{activeConvoy ? '整支編隊正以最慢船速度共用航線前往目的港。' : '船隻正在前往目的港。'}</div>}
+                    {(activeVoyage?.status === 'returning' || activeConvoyVoyage?.status === 'returning') && <div>{activeConvoy ? '整支編隊正在共用航線載貨返航。' : '船隻正在載貨返航。'}</div>}
                   </div>
                 )}
                 {tab === 'reports' && (
@@ -425,7 +446,11 @@ export default function TradeMarket() {
                         </strong>
                       </div>
                     ))}
-                    {!state.tradeVoyages.length && !state.tradeReports.length && <div>目前沒有航行紀錄。</div>}
+                    {state.tradeConvoyVoyages.map((voyage) => {
+                      const convoy = state.tradeConvoys.find((item) => item.id === voyage.convoyId);
+                      return <div className="border-b border-[#9a825b] py-2" key={voyage.convoyId}>{convoy?.name || '編隊'}（{convoy?.shipNumbers.length || 0}艘）：{voyage.status === 'outbound' ? '共同航向' : voyage.status === 'atDestination' ? '全隊抵達' : '共同返航'} {t(getPortData(voyage.destinationPortId).name)}，航程進度 {Math.floor(voyage.elapsedDays * 100)}%。</div>;
+                    })}
+                    {!state.tradeVoyages.length && !state.tradeConvoyVoyages.length && !state.tradeReports.length && <div>目前沒有航行紀錄。</div>}
                   </div>
                 )}
               </>
