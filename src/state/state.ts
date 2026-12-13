@@ -57,6 +57,17 @@ export interface TradeReport {
   completedAt: number;
 }
 
+export interface QuarterlyTradeReport {
+  quarter: number;
+  generatedAt: number;
+  completedVoyages: number;
+  purchaseCost: number;
+  revenue: number;
+  profit: number;
+  scheduledShipCount: number;
+  shipsAtSea: number;
+}
+
 export interface State {
   portId: string | null;
   buildingId: string | null;
@@ -80,6 +91,7 @@ export interface State {
   tradeMapView: boolean;
   tradeVoyages: TradeVoyage[];
   tradeReports: TradeReport[];
+  quarterlyTradeReports: QuarterlyTradeReport[];
   tradeMarketStocks: Record<string, Record<string, { stock: number; capacity: number; specialty: boolean }>>;
   tradeInvestments: Record<string, number>;
 }
@@ -102,6 +114,7 @@ type SavedState = Partial<
     | 'tradeMapView'
     | 'tradeVoyages'
     | 'tradeReports'
+    | 'quarterlyTradeReports'
     | 'tradeMarketStocks'
     | 'tradeInvestments'
     | 'seaArea'
@@ -175,6 +188,9 @@ const loadSavedState = (): SavedState => {
       tradeReports: Array.isArray(candidate.tradeReports)
         ? candidate.tradeReports
         : [],
+      quarterlyTradeReports: Array.isArray(candidate.quarterlyTradeReports)
+        ? candidate.quarterlyTradeReports
+        : [],
       tradeMarketStocks:
         candidate.tradeMarketStocks &&
         typeof candidate.tradeMarketStocks === 'object' &&
@@ -208,6 +224,7 @@ const state = {
   tradeMapView: false,
   tradeVoyages: [],
   tradeReports: [],
+  quarterlyTradeReports: [],
   tradeMarketStocks: {},
   tradeInvestments: {},
   mates: [
@@ -250,6 +267,7 @@ export const saveState = (): boolean => {
     tradeMapView: state.tradeMapView,
     tradeVoyages: state.tradeVoyages,
     tradeReports: state.tradeReports,
+    quarterlyTradeReports: state.quarterlyTradeReports,
     tradeMarketStocks: state.tradeMarketStocks,
     tradeInvestments: state.tradeInvestments,
     seaArea: state.seaArea,
