@@ -172,7 +172,10 @@ const loadSavedState = (): SavedState => {
         '1': {
           position: validPosition,
           ships: Array.isArray(savedPlayerFleet?.ships)
-            ? savedPlayerFleet.ships
+            ? savedPlayerFleet.ships.map((ship, index) => ({
+                ...ship,
+                operationMode: ship.operationMode ?? (index < 3 ? 'direct' : 'scheduled'),
+              }))
             : [],
         },
       },
