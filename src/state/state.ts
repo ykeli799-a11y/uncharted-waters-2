@@ -58,6 +58,14 @@ export interface TradeReport {
   completedAt: number;
 }
 
+export interface TradeConvoy {
+  id: string;
+  name: string;
+  shipNumbers: number[];
+  destinationPortId: string;
+  operationMode: 'direct' | 'scheduled';
+}
+
 export interface QuarterlyTradeReport {
   quarter: number;
   generatedAt: number;
@@ -91,6 +99,7 @@ export interface State {
   tradeBasePortId: string | null;
   tradeMapView: boolean;
   tradeVoyages: TradeVoyage[];
+  tradeConvoys: TradeConvoy[];
   tradeReports: TradeReport[];
   quarterlyTradeReports: QuarterlyTradeReport[];
   tradeMarketStocks: Record<string, Record<string, { stock: number; capacity: number; specialty: boolean }>>;
@@ -189,6 +198,7 @@ const loadSavedState = (): SavedState => {
       items: Array.isArray(candidate.items) ? candidate.items : [],
       mates: Array.isArray(candidate.mates) ? candidate.mates : [],
       tradeVoyages: activeVoyages,
+      tradeConvoys: Array.isArray(candidate.tradeConvoys) ? candidate.tradeConvoys.filter((convoy) => convoy && typeof convoy.id === 'string' && Array.isArray(convoy.shipNumbers) && convoy.shipNumbers.length >= 2 && typeof convoy.destinationPortId === 'string') : [],
       tradeReports: Array.isArray(candidate.tradeReports)
         ? candidate.tradeReports
         : [],
@@ -227,6 +237,7 @@ const state = {
   items: [],
   tradeMapView: false,
   tradeVoyages: [],
+  tradeConvoys: [],
   tradeReports: [],
   quarterlyTradeReports: [],
   tradeMarketStocks: {},
@@ -270,6 +281,7 @@ export const saveState = (): boolean => {
     tradeBasePortId: state.tradeBasePortId,
     tradeMapView: state.tradeMapView,
     tradeVoyages: state.tradeVoyages,
+    tradeConvoys: state.tradeConvoys,
     tradeReports: state.tradeReports,
     quarterlyTradeReports: state.quarterlyTradeReports,
     tradeMarketStocks: state.tradeMarketStocks,
