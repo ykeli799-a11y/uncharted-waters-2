@@ -46,5 +46,7 @@ describe('convoy formation rules', () => {
     expect(getConvoyMovementSpeed([12, 9, 15])).toBe(9);
     expect(getConvoyMovementSpeed([12])).toBe(0);
     expect(getConvoyMovementSpeed([12, Number.NaN])).toBe(0);
+    expect(getConvoyMovementSpeed([12, -1])).toBe(0);
+    expect(getConvoyMovementSpeed([8, 8])).toBe(8);
   });
 });
