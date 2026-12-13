@@ -88,9 +88,15 @@ export const findSeaRoute = (
   const endIndex = to.y * WORLD_MAP_COLUMNS + to.x;
   if (startIndex === endIndex) return [start, to, end];
 
-  // A failed coastal connection must not make a phone browser explore
-  // the entire 2.3-million-tile world map on the main thread.
-  const MAX_VISITED_NODES = 30000;
+  // Long ocean voyages often need to search around entire continents.
+  // A 30k ceiling made transatlantic and Indian Ocean routes fail even when
+  // a navigable connection existed. Scale the budget with route distance,
+  // while keeping a hard ceiling for mobile browsers.
+  const directDistance = heuristic(from.x, from.y, to);
+  const MAX_VISITED_NODES = Math.min(
+    450000,
+    Math.max(30000, Math.ceil(directDistance * 180)),
+  );
   const costs = new Map<number, number>();
   const parents = new Map<number, number>();
   const closed = new Set<number>();
